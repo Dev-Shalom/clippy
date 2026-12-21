@@ -10,3 +10,20 @@ Every loophole and improvement, with an ID, fix, priority and status.
 | R-004 | Repetitive output can hurt channels under YouTube's rules | Variety rules in script prompts | Medium | Open |
 | R-005 | Reference-by-link breaks YouTube terms and copyright | Post-MVP, upload or transcript only | High | Deferred |
 | R-006 | Emil Kowalski and taste skill text | Added to skills/emil-kowalski/ and skills/taste/ | High | Done |
+| R-007 | Next.js app lives in web/ without root package.json | Added root workspace package.json delegating scripts to clipply | Medium | Done |
+| R-008 | Heading typeface changed from Geist to Bricolage Grotesque per Hero v2 owner request | Loaded via next/font/google (400, 500) in web/app/layout.tsx; Geist stays for body | Medium | Done |
+| R-009 | Muted text contrast unmeasured in slice 1 | Tuned --muted to #59595e (light, 6.9:1) and #a1a1aa (dark, 7.6:1) | Medium | Done |
+| R-010 | Style cards lack final raster reference images | Generated hero scene and 4 launch style reference images in web/public/images/ | Medium | Done |
+| R-011 | /signup, /privacy and /terms links currently 404 | Build pages in Phase 1 slice 2 alongside auth | High | Open |
+| R-012 | Voices preview section not yet on landing page | Added interactive VoicesSection UI; wire real sample audio in Phase 2 | Low | Open |
+| R-013 | Hero v2 approval card overlapped device text and Post chip | Rebuilt as synchronized vertical phone + dedicated right lane with zero overlap | High | Done |
+| R-014 | Hero scene switches popped abruptly via React key remount | Kept all scene layers mounted and switched via opacity/transform transitions | Medium | Done |
+| R-015 | Hero timecode incremented indefinitely past clip duration | Capped elapsed counter at 00:28 and looped cleanly back to 00:00 | High | Done |
+| R-016 | Sharp right-angle corner brackets clashed with rounded cards | Removed all .cp-corner elements and standardized smooth rounded radii sitewide | Medium | Done |
+| R-017 | Hero phone showed wireframe placeholders and clickable preview card | Replaced with realistic iPhone hardware frame, real imagery, and non-interactive email card | High | Done |
+| R-018 | Pipeline strip required manual Prev/Next text clicks without looping | Added auto-advance loop with pause-on-hover and circular chevron buttons | Medium | Done |
+| R-019 | Sticky left-rail How it works felt dense and Approval had noisy buttons | Replaced with centered HowItWorksDeck and calm dual-pane ApprovalShowcase | Medium | Done |
+| R-020 | Hero scenes reused style showcase photos and mismatched captions | Generated 3 cohesive Pier Four vertical scenes matched 1:1 to captions plus unique approval and deck art | Medium | Done |
+| R-021 | Clean comic card showed white and black outer border margins | Applied bleed crop scale on comic artwork in StyleShowcase and HowItWorksDeck | Low | Done |
+| R-022 | Credit calculator displayed developer `ceil(...)` math formula | Replaced with itemized credit breakdown receipt and proportional bar | Medium | Done |
+| R-023 | Clicking clipply logo reloaded page and hero backdrop felt plain | Wired smooth scroll to `#top`, added subtle animated SVG frame backdrop and gentle chip drift | Low | Done |

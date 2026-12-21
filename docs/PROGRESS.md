@@ -2,12 +2,12 @@
 
 Read this file first, every session. Update it at the end of every slice. Both Claude and Google AI Studio work from the same repo, so this file is how each knows what the other did.
 
-Last updated: 21 Dec 2026, by Claude
-Current phase: Phase 1 (Foundation), slice 1 done, hero v2 requested before slice 2
+Last updated: 21 Dec 2026, by Google AI Studio
+Current phase: Phase 1 (Foundation), slice 1 and Hero v4 (Apple-inspired polish) done, ready for slice 2 (Convex and auth)
 
 ## Where we are
 
-The product spec, brand and design skills are written and in this repo. The first code slice, the landing page, is built in `web/`. Nothing else is built yet. There is no auth, database, onboarding, admin or video engine.
+The product spec, brand and design skills are written and in this repo. The landing page and Hero v4 are built in `web/` with custom generated reference artwork under `web/public/images/`. A root workspace `package.json` is wired so the app boots on port 3000 in AI Studio. There is no auth, database, onboarding, admin or video engine yet.
 
 ## Repo layout
 
@@ -17,6 +17,8 @@ The product spec, brand and design skills are written and in this repo. The firs
 - `docs/REGISTER.md`: risks and improvements with IDs
 - `docs/PROGRESS.md`: this file
 - `web/`: the Next.js app
+- `web/public/images/`: hero scene and four launch style reference images
+- `package.json`: root workspace delegating scripts to `clipply` (`web/`)
 
 ## Done
 
@@ -24,37 +26,40 @@ The product spec, brand and design skills are written and in this repo. The firs
 - [x] Name chosen: Clipply
 - [x] Brand: The Frame (three corner brackets, two eye ticks, ember dot)
 - [x] Design skills added: Emil Kowalski, taste, app-build standards, human-made design, fullstack design audit
-- [x] Phase 1, slice 1: `web/` Next.js 15 app with the landing page: hero with storyboard strip, how it works, four style cards, pricing, FAQ, footer, light and dark theme toggle with reveal transition
-- [x] Checks passed on slice 1: `npm install`, `tsc --noEmit`, `npm run build`
+- [x] Phase 1, slice 1: `web/` Next.js 15 app with the landing page, light and dark theme toggle with outward reveal transition
+- [x] AI Studio migration: root workspace `package.json`, `output: "standalone"` in `web/next.config.mjs`, port 3000 (`0.0.0.0`)
+- [x] Phase 1, Hero v2 to v4 (owner screenshot fixes and Apple-inspired landing polish):
+  - Fixed hero clock loop bug: capped at `00:28` and loops cleanly back to `00:00` synchronized with 4 full-bleed story scene crossfades
+  - Removed all sharp right-angle `.cp-corner` brackets across every component; standardized smooth Apple-style rounded corners (`22px` to `48px` and pills)
+  - Rebuilt hero device as a realistic modern iPhone hardware frame (side buttons, Dynamic Island, iOS `9:41` status bar, signal/battery icons, Home Indicator, full-bleed imagery, contrast scrims, live captions, bottom ember progress bar)
+  - Made slide-out email preview card non-interactive (`pointer-events: none`, `aria-hidden="true"`) and removed the underneath toggle button
+  - Generated 5 reference images into `web/public/images/` for the hero scene and all 4 launch styles (`2D cartoon`, `Roblox-style story`, `Dark illustrated`, `Clean comic`)
+  - Upgraded `PipelineStrip` to auto-advance through all 6 steps and loop back to `Queued`, pausing on hover/focus, with circular chevron icon buttons
+  - Replaced sticky left-rail `ScrollHowItWorks` with centered horizontal 4-step `HowItWorksDeck`
+  - Redesigned `ApprovalShowcase` into a calm dual-pane email preview and 3-stage delivery timeline with no mark-posted/replay buttons
+  - Applied alternating clean canvas vs subtle dot-matrix freckle texture (`.cp-freckles`) across all 10 landing bands in both light and dark modes
+  - Preserved owner-approved header/wordmark, hero headline, `VoicesSection`, pricing plans and FAQ accordion
+  - Bricolage Grotesque (400, 500) for headings only; Geist stays for body copy
+- [x] Phase 1, Hero v4.1 (owner screenshot polish):
+  - Generated 5 additional bespoke images in `web/public/images/`: three cohesive vertical Pier Four story scenes matching every hero caption (`hero-pier-house.jpg`, `hero-pier-lantern.jpg`, `hero-pier-dawn.jpg`), plus unique `approval-clock-tower.jpg` and `how-approval-desk.jpg` so sections stop repeating the same photo
+  - Bleed-cropped `style-clean-comic.jpg` (`scale(1.15)`) in both `StyleShowcase` and `HowItWorksDeck` to eliminate white and black outer panel borders
+  - Added subtle animated geometric grid/frame SVG background and soft ambient glow to the hero section plus gentle float drift on hero chips
+  - Softened dot-matrix freckle contrast slightly in both light and dark modes
+  - Updated header and footer `clipply` wordmarks to scroll smoothly to top (`#top`) instead of reloading
+  - Redesigned `CreditCalculator` result panel into a clear itemized breakdown receipt with proportional credit bar, removing the `ceil(...)` math string
 
 ## Not tested
 
-- Landing page has not been viewed in a browser. Check at 360, 390, 768, 1024 and 1440 widths.
-- Dark mode reveal transition not tested on real devices.
-- Contrast of muted text in both themes not measured.
+- Visual check in a real browser across 360, 390, 768, 1024 and 1440 widths (ask owner for screenshots).
+- View Transitions circular dark/light reveal and image Ken Burns crossfade smoothness on real mobile devices.
+- Feel-check of looping hero iPhone clock, email slide timing, and alternating dot-matrix texture density on Retina and standard displays.
 
-## Known gaps in slice 1
+## Known gaps
 
-- Style cards show "Preview image" placeholders. Real reference images are still to be made.
+- Voice cards animate playback timing only (real sample audio connects in Phase 2).
 - Pricing shows plan names only. Prices are announced at launch, after cost per video is measured in Phase 2.
 - Links to `/signup`, `/privacy` and `/terms` lead nowhere yet.
-- Voices section from the spec is not on the landing page yet.
-- Scroll-driven "how it works" scene is a plain list for now.
 - No skeleton loaders or error boundary yet (needed once data loads).
-
-
-## Owner feedback on slice 1 (21 Dec 2026), top priority
-
-The owner likes the landing page but says it is too plain and too normal. Reference: the Campusly landing page (dark, full-screen hero, big headline on the left, animated phone mockup on the right with floating icon chips, thin concentric rings behind, a ticket sliding out from behind the device). Do this before auth:
-
-1. **Hero v2:** on load the visitor sees one full-screen hero that entices them. Big headline "Your channel, posted for you." (owner likes this line), short sub line, one button, and a live animated product mockup on the right.
-2. **Recording feel:** the ember dot blinks like a recording light, including the dot in the logo. Show a REC label and a ticking timecode in the mockup.
-3. **Something slides out from the side:** like the receipt in the Campusly hero. Here it is the email preview card with an Approve button sliding out from behind the device. Slower pace than the Campusly one, which the owner finds too fast.
-4. **Moving SVG:** thin line SVG scene inside the mockup with a slow zoom, floating icon chips (mic, image, captions, send) drifting slowly, slow-rotating rings behind. Animate only transform and opacity.
-5. **Scroll animations:** every section reveals on scroll with a stagger. Smooth anchor scrolling stays (owner likes it).
-6. **Font:** change the heading typeface to something with more character, keep it minimalist. Geist stays for body. This overrides the Geist-only rule in app-build-standards for headings only, by the owner's request.
-7. **Entry experience:** the first screen the visitor sees must be the hero, and it must feel animated and sleek, not a static page. Keep what the owner already likes about the current layout and nav.
-8. Respect prefers-reduced-motion. Check 360, 390, 768, 1024, 1440.
 
 ## What is left
 
@@ -92,8 +97,10 @@ The owner likes the landing page but says it is too plain and too normal. Refere
 - MVP is storytelling videos: still images with slow zoom, narration, subtitles, music
 - Four launch styles: 2D cartoon, Roblox-style story, dark illustrated, clean comic
 - Backend: Convex for data and auth, separate worker for rendering
-- White default theme, one accent (ember #E8501F), Geist, light weights only
+- White default theme, one accent (ember #E8501F), Geist body + Bricolage Grotesque headings (400, 500)
 - Primary buttons are ink-filled with an ember dot, because white on ember fails contrast at body size
+- Smooth rounded corners everywhere across UI cards (no sharp right-angle brackets)
+- Alternating clean and dot-matrix freckle section backgrounds
 - Reference-by-link is post-MVP
 
 ## Open decisions
