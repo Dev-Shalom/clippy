@@ -3,7 +3,7 @@
 Read this file first, every session. Update it at the end of every slice. Both Claude and Google AI Studio work from the same repo, so this file is how each knows what the other did.
 
 Last updated: 21 Dec 2026, by Claude
-Current phase: Phase 1 (Foundation), slice 1 of 4 done
+Current phase: Phase 1 (Foundation), slice 1 done, hero v2 requested before slice 2
 
 ## Where we are
 
@@ -41,6 +41,20 @@ The product spec, brand and design skills are written and in this repo. The firs
 - Voices section from the spec is not on the landing page yet.
 - Scroll-driven "how it works" scene is a plain list for now.
 - No skeleton loaders or error boundary yet (needed once data loads).
+
+
+## Owner feedback on slice 1 (21 Dec 2026), top priority
+
+The owner likes the landing page but says it is too plain and too normal. Reference: the Campusly landing page (dark, full-screen hero, big headline on the left, animated phone mockup on the right with floating icon chips, thin concentric rings behind, a ticket sliding out from behind the device). Do this before auth:
+
+1. **Hero v2:** on load the visitor sees one full-screen hero that entices them. Big headline "Your channel, posted for you." (owner likes this line), short sub line, one button, and a live animated product mockup on the right.
+2. **Recording feel:** the ember dot blinks like a recording light, including the dot in the logo. Show a REC label and a ticking timecode in the mockup.
+3. **Something slides out from the side:** like the receipt in the Campusly hero. Here it is the email preview card with an Approve button sliding out from behind the device. Slower pace than the Campusly one, which the owner finds too fast.
+4. **Moving SVG:** thin line SVG scene inside the mockup with a slow zoom, floating icon chips (mic, image, captions, send) drifting slowly, slow-rotating rings behind. Animate only transform and opacity.
+5. **Scroll animations:** every section reveals on scroll with a stagger. Smooth anchor scrolling stays (owner likes it).
+6. **Font:** change the heading typeface to something with more character, keep it minimalist. Geist stays for body. This overrides the Geist-only rule in app-build-standards for headings only, by the owner's request.
+7. **Entry experience:** the first screen the visitor sees must be the hero, and it must feel animated and sleek, not a static page. Keep what the owner already likes about the current layout and nav.
+8. Respect prefers-reduced-motion. Check 360, 390, 768, 1024, 1440.
 
 ## What is left
 
