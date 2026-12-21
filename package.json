@@ -1,0 +1,14 @@
+{
+  "name": "clipply-root",
+  "private": true,
+  "workspaces": [
+    "web"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=clipply",
+    "build": "npm run build --workspace=clipply",
+    "start": "npm run start --workspace=clipply",
+    "typecheck": "npm run typecheck --workspace=clipply",
+    "lint": "npm run typecheck --workspace=clipply"
+  }
+}
