@@ -2,7 +2,7 @@
 
 Read this file first, every session. Update it at the end of every slice. Both Claude and Google AI Studio work from the same repo, so this file is how each knows what the other did.
 
-Last updated: 21 Dec 2026, by Claude
+Last updated: 21 Dec 2026, by Google AI Studio
 Current phase: Phase 1 (Foundation), slice 1 and Hero v4 (Apple-inspired polish) done, ready for slice 2 (Convex and auth)
 
 ## Where we are
@@ -47,6 +47,7 @@ The product spec, brand and design skills are written and in this repo. The land
   - Softened dot-matrix freckle contrast slightly in both light and dark modes
   - Updated header and footer `clipply` wordmarks to scroll smoothly to top (`#top`) instead of reloading
   - Redesigned `CreditCalculator` result panel into a clear itemized breakdown receipt with proportional credit bar, removing the `ceil(...)` math string
+- [x] Security patch for Vercel deployment: upgraded `next` (`15.1.6` -> `15.1.12`), `react` (`19.0.0` -> `19.0.9`), and `react-dom` (`19.0.0` -> `19.0.9`) to resolve CVE-2025-66478 / CVE-2025-55182
 
 ## Not tested
 

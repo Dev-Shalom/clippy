@@ -27,3 +27,4 @@ Every loophole and improvement, with an ID, fix, priority and status.
 | R-021 | Clean comic card showed white and black outer border margins | Applied bleed crop scale on comic artwork in StyleShowcase and HowItWorksDeck | Low | Done |
 | R-022 | Credit calculator displayed developer `ceil(...)` math formula | Replaced with itemized credit breakdown receipt and proportional bar | Medium | Done |
 | R-023 | Clicking clipply logo reloaded page and hero backdrop felt plain | Wired smooth scroll to `#top`, added subtle animated SVG frame backdrop and gentle chip drift | Low | Done |
+| R-024 | Vercel blocked deploy on Next.js 15.1.6 (CVE-2025-66478 / CVE-2025-55182) | Upgraded `next` to `15.1.12` and `react`/`react-dom` to `19.0.9` in `web/package.json` | High | Done |
