@@ -14,7 +14,7 @@ Every loophole and improvement, with an ID, fix, priority and status.
 | R-008 | Heading typeface changed from Geist to Bricolage Grotesque per Hero v2 owner request | Loaded via next/font/google (400, 500) in web/app/layout.tsx; Geist stays for body | Medium | Done |
 | R-009 | Muted text contrast unmeasured in slice 1 | Tuned --muted to #59595e (light, 6.9:1) and #a1a1aa (dark, 7.6:1) | Medium | Done |
 | R-010 | Style cards lack final raster reference images | Generated hero scene and 4 launch style reference images in web/public/images/ | Medium | Done |
-| R-011 | /signup, /privacy and /terms links currently 404 | Build pages in Phase 1 slice 2 alongside auth | High | Open |
+| R-011 | /signup, /privacy and /terms links currently 404 | Built /signup, /login, /privacy, /terms, and /app stub in Phase 1 slice 2 | High | Done |
 | R-012 | Voices preview section not yet on landing page | Added interactive VoicesSection UI; wire real sample audio in Phase 2 | Low | Open |
 | R-013 | Hero v2 approval card overlapped device text and Post chip | Rebuilt as synchronized vertical phone + dedicated right lane with zero overlap | High | Done |
 | R-014 | Hero scene switches popped abruptly via React key remount | Kept all scene layers mounted and switched via opacity/transform transitions | Medium | Done |
@@ -30,3 +30,6 @@ Every loophole and improvement, with an ID, fix, priority and status.
 | R-024 | Vercel blocked deploy on Next.js 15.1.6 (CVE-2025-66478 / CVE-2025-55182) | Upgraded `next` to `15.1.12` and `react`/`react-dom` to `19.0.9` in `web/package.json` | High | Done |
 | R-025 | Mobile hero centered copy and stacked email card above the iPhone | Left-aligned mobile hero copy, tightened above-the-fold framing, put iPhone first with compact tilted approval card layered over lower bezel | High | Done |
 | R-026 | Mobile How it works Step 1 showed huge blank space below rows | Kept Step 2 style strip in a 3-col horizontal grid and Step 4 as compact horizontal row so all 4 steps match heights cleanly | High | Done |
+| R-027 | Duplicate accounts possible when mixing Google Sign-In and email/password | Added normalized email lookup in Convex `createOrUpdateUser` to link verified Google OAuth onto existing accounts and block duplicate password sign-ups | High | Done |
+| R-028 | Live Convex deployment and Google OAuth credentials not yet connected | Added `.env.example` placeholders and graceful unconfigured state on `/signup` and `/login`; set vars after `npx convex dev` | High | Open |
+| R-029 | Dependency audit flagged advisories in `next@15.1.12` (middleware bypass, RSC/Image DoS) and `@auth/core@0.41.1` (homoglyph email bypass, PKCE cookie binding) | Upgraded `next` to `15.5.31` and `@auth/core` to `0.41.3` (within `@convex-dev/auth` peer range) | High | Done |

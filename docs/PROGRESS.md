@@ -3,7 +3,7 @@
 Read this file first, every session. Update it at the end of every slice. Both Claude and Google AI Studio work from the same repo, so this file is how each knows what the other did.
 
 Last updated: 21 Dec 2026, by Google AI Studio
-Current phase: Phase 1 (Foundation), slice 1 and Hero v4 (Apple-inspired polish) done, ready for slice 2 (Convex and auth)
+Current phase: Phase 1 (Foundation), slice 2 (Convex backend, Google + email auth, duplicate-account guard, legal pages, error boundary) done, ready for slice 3 (onboarding)
 
 ## Where we are
 
@@ -52,6 +52,15 @@ The product spec, brand and design skills are written and in this repo. The land
   - Left-aligned mobile hero copy and tightened vertical spacing so the headline, CTA, and top of the iPhone sit cleanly in the initial mobile viewport
   - Reordered mobile hero stage so the iPhone appears first and the static email preview renders as a compact horizontal card tilted subtly across its bottom bezel edge
   - Fixed the tall empty gap inside mobile `How it works` by keeping Step 2 thumbnails in a 3-column horizontal strip, Step 4 as a compact horizontal row, and tightening key/value rows so all 4 steps share similar compact heights
+- [x] Phase 1, Slice 2 (Convex setup, Google + email auth, duplicate-account prevention, legal pages):
+  - Added `convex`, pinned `@convex-dev/auth` (`0.0.99`), and upgraded `next` (`15.5.31`) and `@auth/core` (`0.41.3`) in `web/package.json` to resolve security advisories
+  - Added full MVP schema in `web/convex/schema.ts`, pricing/catalog helpers in `web/convex/config.ts`, Google + Password auth in `web/convex/auth.ts`, HTTP router in `web/convex/http.ts`, `users.ts` (`currentUser`, `saveProfile`), and admin-gated `catalog.ts`
+  - Enforced duplicate-account prevention in `createOrUpdateUser`: normalized email check links verified Google OAuth onto an existing password account instead of duplicating, and blocks unverified password sign-ups when an account already exists
+  - Enabled built-in failed sign-in rate limiting (`maxFailedAttempsPerHour: 10`), suspended-account checks in `beforeSessionCreation`, and free-trial ledger grant atomically on first signup
+  - Wired `ConvexAuthNextjsServerProvider` (`storage="inMemory"`) + `middleware.ts` so sessions stay in HttpOnly cookies rather than `localStorage`
+  - Built split editorial `/signup` and `/login` pages with Clipply artwork, Google Sign-In button, password visibility toggle, length meter, and graceful setup notice when `NEXT_PUBLIC_CONVEX_URL` is unset
+  - Built `/privacy` and `/terms` legal pages with Google OAuth / YouTube disclosures, `/app` post-auth workspace stub, `error.tsx` boundary, and `loading.tsx` skeleton
+  - Added `.env.example` and `web/.env.example` placeholders with zero secrets
 
 ## Not tested
 
@@ -63,8 +72,9 @@ The product spec, brand and design skills are written and in this repo. The land
 
 - Voice cards animate playback timing only (real sample audio connects in Phase 2).
 - Pricing shows plan names only. Prices are announced at launch, after cost per video is measured in Phase 2.
-- Links to `/signup`, `/privacy` and `/terms` lead nowhere yet.
-- No skeleton loaders or error boundary yet (needed once data loads).
+- Live Google/email sign-in awaits owner's Convex deployment (`npx convex dev`) and Google Cloud OAuth env vars (`NEXT_PUBLIC_CONVEX_URL`, `CONVEX_SITE_URL`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `SITE_URL`, `ADMIN_EMAILS`).
+- Draft `/privacy` and `/terms` copy needs legal review before the Phase 3 Google API compliance audit.
+- `/app` is a clean stub ready for Slice 3 onboarding.
 
 ## Review notes (Claude, 21 Dec 2026)
 
@@ -78,11 +88,11 @@ The product spec, brand and design skills are written and in this repo. The land
 ## What is left
 
 ### Phase 1: Foundation (in progress)
-- [ ] Slice 2: Convex setup, auth (email and Google), session cookies, login rate limiting
+- [x] Slice 2: Convex setup, auth (email and Google), session cookies, login rate limiting
 - [ ] Slice 3: onboarding questionnaire (niche, audience, tone, length, frequency), style picker, voice picker with preview
 - [ ] Slice 4: admin shell (role plus email allow-list plus Google sign-in, server-side checks), dev tier, mock mode flag for all providers
-- [ ] Pages: `/signup`, `/login`, `/privacy`, `/terms`
-- [ ] Error boundary and skeleton loaders
+- [x] Pages: `/signup`, `/login`, `/privacy`, `/terms`
+- [x] Error boundary and skeleton loaders
 
 ### Phase 2: Video engine
 - [ ] Provider adapters: script, voice, images, render, email, each with a mock

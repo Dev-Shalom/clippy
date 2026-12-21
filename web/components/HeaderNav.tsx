@@ -60,6 +60,9 @@ export function HeaderNav() {
           </div>
 
           <div className="cp-nav-actions">
+            <a className="cp-nav-signin" href="/login">
+              Sign in
+            </a>
             <ThemeToggle />
           </div>
         </nav>

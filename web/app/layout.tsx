@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque } from "next/font/google";
 import { GeistSans } from "geist/font/sans";
+import { ConvexAuthNextjsServerProvider } from "@convex-dev/auth/nextjs/server";
+import { ConvexClientProvider } from "@/components/ConvexClientProvider";
 import "./globals.css";
 
 const displayFont = Bricolage_Grotesque({
@@ -34,11 +36,14 @@ export const viewport: Viewport = {
 
 const themeInitScript = `try{var t=localStorage.getItem("theme");if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){}`;
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const hasConvex = Boolean(process.env.NEXT_PUBLIC_CONVEX_URL);
+  const content = <ConvexClientProvider>{children}</ConvexClientProvider>;
+
   return (
     <html
       lang="en"
@@ -48,7 +53,15 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {hasConvex ? (
+          <ConvexAuthNextjsServerProvider storage="inMemory">
+            {content}
+          </ConvexAuthNextjsServerProvider>
+        ) : (
+          content
+        )}
+      </body>
     </html>
   );
 }
