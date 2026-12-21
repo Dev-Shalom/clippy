@@ -48,6 +48,10 @@ The product spec, brand and design skills are written and in this repo. The land
   - Updated header and footer `clipply` wordmarks to scroll smoothly to top (`#top`) instead of reloading
   - Redesigned `CreditCalculator` result panel into a clear itemized breakdown receipt with proportional credit bar, removing the `ceil(...)` math string
 - [x] Security patch for Vercel deployment: upgraded `next` (`15.1.6` -> `15.1.12`), `react` (`19.0.0` -> `19.0.9`), and `react-dom` (`19.0.0` -> `19.0.9`) to resolve CVE-2025-66478 / CVE-2025-55182
+- [x] Mobile layout overhaul from live Vercel screenshots:
+  - Left-aligned mobile hero copy and tightened vertical spacing so the headline, CTA, and top of the iPhone sit cleanly in the initial mobile viewport
+  - Reordered mobile hero stage so the iPhone appears first and the static email preview renders as a compact horizontal card tilted subtly across its bottom bezel edge
+  - Fixed the tall empty gap inside mobile `How it works` by keeping Step 2 thumbnails in a 3-column horizontal strip, Step 4 as a compact horizontal row, and tightening key/value rows so all 4 steps share similar compact heights
 
 ## Not tested
 

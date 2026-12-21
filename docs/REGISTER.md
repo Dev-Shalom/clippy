@@ -28,3 +28,5 @@ Every loophole and improvement, with an ID, fix, priority and status.
 | R-022 | Credit calculator displayed developer `ceil(...)` math formula | Replaced with itemized credit breakdown receipt and proportional bar | Medium | Done |
 | R-023 | Clicking clipply logo reloaded page and hero backdrop felt plain | Wired smooth scroll to `#top`, added subtle animated SVG frame backdrop and gentle chip drift | Low | Done |
 | R-024 | Vercel blocked deploy on Next.js 15.1.6 (CVE-2025-66478 / CVE-2025-55182) | Upgraded `next` to `15.1.12` and `react`/`react-dom` to `19.0.9` in `web/package.json` | High | Done |
+| R-025 | Mobile hero centered copy and stacked email card above the iPhone | Left-aligned mobile hero copy, tightened above-the-fold framing, put iPhone first with compact tilted approval card layered over lower bezel | High | Done |
+| R-026 | Mobile How it works Step 1 showed huge blank space below rows | Kept Step 2 style strip in a 3-col horizontal grid and Step 4 as compact horizontal row so all 4 steps match heights cleanly | High | Done |
