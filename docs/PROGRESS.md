@@ -2,7 +2,7 @@
 
 Read this file first, every session. Update it at the end of every slice. Both Claude and Google AI Studio work from the same repo, so this file is how each knows what the other did.
 
-Last updated: 21 Dec 2026, by Google AI Studio
+Last updated: 21 Dec 2026, by Claude
 Current phase: Phase 1 (Foundation), slice 1 and Hero v4 (Apple-inspired polish) done, ready for slice 2 (Convex and auth)
 
 ## Where we are
@@ -60,6 +60,15 @@ The product spec, brand and design skills are written and in this repo. The land
 - Pricing shows plan names only. Prices are announced at launch, after cost per video is measured in Phase 2.
 - Links to `/signup`, `/privacy` and `/terms` lead nowhere yet.
 - No skeleton loaders or error boundary yet (needed once data loads).
+
+## Review notes (Claude, 21 Dec 2026)
+
+- Gradients: owner approved keeping them. The hero glow is ember-tinted and low opacity, which matches the brand. The phone camera dot was a blue-grey gradient and is now neutral to stay on palette. Scrims over photos stay for text legibility.
+- Images: all 10 JPGs recompressed from 7.8 MB to about 1 MB (landscape 1200px wide, portrait 640px wide). Images below the hero now load lazily. Hero images stay eager so the scene cycle does not flash.
+- Middle dots in labels like "Pier Four · 01": owner said leave them.
+- Still to check by eye: pace of the email card in the hero (owner found the Campusly one too fast), phone and desktop widths, dark mode.
+- Build needs internet for the Bricolage Grotesque font fetch (next/font/google). Fine locally and on Vercel.
+- FAQ "Who owns the finished videos?" is a legal promise. Confirm it before putting it in the terms page.
 
 ## What is left
 

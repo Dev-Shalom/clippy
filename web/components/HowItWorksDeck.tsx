@@ -59,15 +59,15 @@ function StepPreview({ index }: { index: number }) {
       <div className="cp-deck-card-inner">
         <div className="cp-deck-style-strip">
           <div className="cp-deck-thumb">
-            <img src="/images/style-2d-cartoon.jpg" alt="" referrerPolicy="no-referrer" />
+            <img src="/images/style-2d-cartoon.jpg" alt="" referrerPolicy="no-referrer" loading="lazy" decoding="async" />
             <span>2D cartoon</span>
           </div>
           <div className="cp-deck-thumb" data-selected="true">
-            <img src="/images/style-dark-illustrated.jpg" alt="" referrerPolicy="no-referrer" />
+            <img src="/images/style-dark-illustrated.jpg" alt="" referrerPolicy="no-referrer" loading="lazy" decoding="async" />
             <span>Dark illustrated</span>
           </div>
           <div className="cp-deck-thumb" data-crop="comic">
-            <img src="/images/style-clean-comic.jpg" alt="" referrerPolicy="no-referrer" />
+            <img src="/images/style-clean-comic.jpg" alt="" referrerPolicy="no-referrer" loading="lazy" decoding="async" />
             <span>Clean comic</span>
           </div>
         </div>
@@ -97,7 +97,7 @@ function StepPreview({ index }: { index: number }) {
     <div className="cp-deck-card-inner">
       <div className="cp-deck-approve-row">
         <div className="cp-deck-approve-thumb">
-          <img src="/images/how-approval-desk.jpg" alt="" referrerPolicy="no-referrer" />
+          <img src="/images/how-approval-desk.jpg" alt="" referrerPolicy="no-referrer" loading="lazy" decoding="async" />
         </div>
         <div className="cp-deck-approve-info">
           <span className="cp-deck-approve-kicker">Ready in your inbox</span>

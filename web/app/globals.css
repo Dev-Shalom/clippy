@@ -778,7 +778,7 @@ html[data-reveal-ready="1"] .cp-reveal[data-visible="true"] {
   width: 8px;
   height: 8px;
   border-radius: 999px;
-  background: radial-gradient(circle at 35% 35%, #2b3f5e 0%, #0e1420 55%, #000000 100%);
+  background: radial-gradient(circle at 35% 35%, #3a3a40 0%, #151517 55%, #000000 100%);
   border: 1px solid rgba(255, 255, 255, 0.14);
 }
 

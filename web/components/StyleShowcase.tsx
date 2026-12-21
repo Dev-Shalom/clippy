@@ -87,7 +87,7 @@ export function StyleShowcase() {
               <img
                 src={style.image}
                 alt={style.alt}
-                referrerPolicy="no-referrer"
+                referrerPolicy="no-referrer" loading="lazy" decoding="async"
               />
               <div className="cp-bento-scrim" aria-hidden="true" />
               <span className="cp-sub-preview" data-mode={subMode}>

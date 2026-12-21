@@ -71,7 +71,7 @@ export function ApprovalShowcase() {
             <img
               src="/images/approval-clock-tower.jpg"
               alt="Historic stone harbor clock tower on a wet jetty at twilight"
-              referrerPolicy="no-referrer"
+              referrerPolicy="no-referrer" loading="lazy" decoding="async"
             />
           </div>
           <p className="cp-mail-title">The clock on Pier Four</p>
