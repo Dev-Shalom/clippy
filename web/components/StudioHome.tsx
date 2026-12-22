@@ -5,8 +5,10 @@ import { useQuery } from "convex/react";
 import { makeFunctionReference } from "convex/server";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { ThemeToggle } from "@/app/theme-toggle";
 import { useConvexConfigured } from "@/components/ConvexClientProvider";
+import { ConvexQueryBoundary } from "@/components/ConvexQueryBoundary";
 import { Mark } from "@/components/Logo";
 import {
   formatLengthLabel,
@@ -197,18 +199,29 @@ function LiveStudioHome() {
   const router = useRouter();
   const { signOut } = useAuthActions();
   const user = useQuery(currentUserRef, {});
-  const profile = useQuery(getMyProfileRef, {});
-  const loading = user === undefined || profile === undefined;
+  const shouldFetchProfile = Boolean(user && user.hasProfile);
+  const profile = useQuery(getMyProfileRef, shouldFetchProfile ? {} : "skip");
+
+  useEffect(() => {
+    if (user && !user.hasProfile) {
+      router.replace("/onboarding");
+    }
+  }, [user, router]);
+
+  const loading =
+    user === undefined ||
+    (shouldFetchProfile && profile === undefined) ||
+    Boolean(user && !user.hasProfile);
 
   return (
     <StudioHomeView
       configured={true}
       user={user}
-      profile={profile}
+      profile={shouldFetchProfile ? profile : null}
       loading={loading}
       onSignOut={async () => {
         await signOut();
-        router.push("/login");
+        window.location.assign("/login");
       }}
     />
   );
@@ -219,5 +232,9 @@ export function StudioHome() {
   if (!configured) {
     return <StudioHomeView configured={false} />;
   }
-  return <LiveStudioHome />;
+  return (
+    <ConvexQueryBoundary>
+      <LiveStudioHome />
+    </ConvexQueryBoundary>
+  );
 }

@@ -2,7 +2,6 @@
 
 import { useAuthActions } from "@convex-dev/auth/react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ThemeToggle } from "@/app/theme-toggle";
 import { AuthMotionStage } from "@/components/AuthMotionStage";
@@ -123,9 +122,6 @@ function AuthExperienceView({
     setError(null);
     setNotice(null);
     if (!configured || !onGoogle) {
-      setNotice(
-        "Connect your Convex deployment (NEXT_PUBLIC_CONVEX_URL) and Google OAuth keys to enable live sign-in."
-      );
       return;
     }
     setBusy("google");
@@ -162,9 +158,6 @@ function AuthExperienceView({
     }
 
     if (!configured || !onEmailSubmit) {
-      setNotice(
-        "Connect your Convex deployment (NEXT_PUBLIC_CONVEX_URL) to enable live accounts."
-      );
       return;
     }
 
@@ -492,7 +485,6 @@ function AuthExperienceView({
 
 function LiveAuthExperience({ initialMode }: { initialMode: AuthMode }) {
   const { signIn } = useAuthActions();
-  const router = useRouter();
 
   return (
     <AuthExperienceView
@@ -509,8 +501,21 @@ function LiveAuthExperience({ initialMode }: { initialMode: AuthMode }) {
         if (flow === "signUp" && name) {
           formData.set("name", name);
         }
-        await signIn("password", formData);
-        router.push("/app");
+
+        const result = await signIn("password", formData);
+
+        // Ensure newly created accounts sign straight in without re-entering details.
+        if (flow === "signUp" && result && result.signingIn === false) {
+          const retry = new FormData();
+          retry.set("flow", "signIn");
+          retry.set("email", email);
+          retry.set("password", password);
+          await signIn("password", retry);
+        }
+
+        // Full navigation ensures fresh HttpOnly session cookies hit middleware cleanly.
+        const destination = flow === "signUp" ? "/onboarding" : "/app";
+        window.location.assign(destination);
       }}
     />
   );

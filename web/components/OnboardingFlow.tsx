@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ThemeToggle } from "@/app/theme-toggle";
 import { useConvexConfigured } from "@/components/ConvexClientProvider";
+import { ConvexQueryBoundary } from "@/components/ConvexQueryBoundary";
 import { Mark } from "@/components/Logo";
 import {
   ALLOWED_LENGTHS,
@@ -739,5 +740,9 @@ export function OnboardingFlow() {
   if (!configured) {
     return <OnboardingFlowView configured={false} />;
   }
-  return <LiveOnboardingFlow />;
+  return (
+    <ConvexQueryBoundary>
+      <LiveOnboardingFlow />
+    </ConvexQueryBoundary>
+  );
 }
