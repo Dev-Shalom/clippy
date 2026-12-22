@@ -1,16 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque } from "next/font/google";
+import "@fontsource/bricolage-grotesque/latin-400.css";
+import "@fontsource/bricolage-grotesque/latin-500.css";
 import { GeistSans } from "geist/font/sans";
 import { ConvexAuthNextjsServerProvider } from "@convex-dev/auth/nextjs/server";
 import { ConvexClientProvider } from "@/components/ConvexClientProvider";
 import "./globals.css";
-
-const displayFont = Bricolage_Grotesque({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-display",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "Clipply",
@@ -47,7 +41,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${GeistSans.variable} ${displayFont.variable}`}
+      className={GeistSans.variable}
       suppressHydrationWarning
     >
       <head>

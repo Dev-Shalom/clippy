@@ -4,10 +4,12 @@ import { useAuthActions } from "@convex-dev/auth/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Mark } from "@/components/Logo";
+import { ThemeToggle } from "@/app/theme-toggle";
+import { AuthMotionStage } from "@/components/AuthMotionStage";
 import { useConvexConfigured } from "@/components/ConvexClientProvider";
+import { Mark } from "@/components/Logo";
 
-type AuthMode = "signUp" | "signIn";
+export type AuthMode = "signUp" | "signIn";
 
 function mapAuthError(err: unknown): string {
   const raw =
@@ -37,7 +39,11 @@ function mapAuthError(err: unknown): string {
   if (lower.includes("too many") || lower.includes("rate")) {
     return "Too many attempts. Wait a few minutes and try again.";
   }
-  if (lower.includes("invalidaccountid") || lower.includes("invalidsecret") || lower.includes("invalid password")) {
+  if (
+    lower.includes("invalidaccountid") ||
+    lower.includes("invalidsecret") ||
+    lower.includes("invalid password")
+  ) {
     return "That email or password does not match our records.";
   }
   return "Could not complete sign in right now. Double-check your details and try again.";
@@ -66,28 +72,52 @@ function GoogleIcon() {
   );
 }
 
-interface AuthFormProps {
-  mode: AuthMode;
+interface AuthViewProps {
+  initialMode: AuthMode;
   configured: boolean;
   onGoogle?: () => Promise<void>;
   onEmailSubmit?: (data: {
+    flow: AuthMode;
     name: string;
     email: string;
     password: string;
   }) => Promise<void>;
 }
 
-function AuthFormView({ mode, configured, onGoogle, onEmailSubmit }: AuthFormProps) {
+function AuthExperienceView({
+  initialMode,
+  configured,
+  onGoogle,
+  onEmailSubmit,
+}: AuthViewProps) {
+  const [mode, setMode] = useState<AuthMode>(initialMode);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
+  const [signUpPassword, setSignUpPassword] = useState("");
+  const [signInPassword, setSignInPassword] = useState("");
+  const [showSignUpPassword, setShowSignUpPassword] = useState(false);
+  const [showSignInPassword, setShowSignInPassword] = useState(false);
   const [busy, setBusy] = useState<"google" | "email" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const isSignUp = mode === "signUp";
-  const passwordReady = password.length >= 10;
+  const signUpPasswordReady = signUpPassword.length >= 10;
+
+  function switchMode(next: AuthMode) {
+    if (next === mode) return;
+    setMode(next);
+    setError(null);
+    setNotice(null);
+    if (typeof window !== "undefined") {
+      const targetPath = next === "signUp" ? "/signup" : "/login";
+      if (window.location.pathname !== targetPath) {
+        window.history.replaceState(null, "", targetPath);
+      }
+      document.title =
+        next === "signUp" ? "Create account · Clipply" : "Sign in · Clipply";
+    }
+  }
 
   async function handleGoogle() {
     setError(null);
@@ -107,21 +137,26 @@ function AuthFormView({ mode, configured, onGoogle, onEmailSubmit }: AuthFormPro
     }
   }
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(
+    flow: AuthMode,
+    e: React.FormEvent<HTMLFormElement>
+  ) {
     e.preventDefault();
     setError(null);
     setNotice(null);
 
+    const password = flow === "signUp" ? signUpPassword : signInPassword;
     const trimmedEmail = email.trim().toLowerCase();
+
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       setError("Enter a valid email address.");
       return;
     }
-    if (isSignUp && password.length < 10) {
+    if (flow === "signUp" && password.length < 10) {
       setError("Use a password with at least 10 characters.");
       return;
     }
-    if (!isSignUp && password.length === 0) {
+    if (flow === "signIn" && password.length === 0) {
       setError("Enter your password.");
       return;
     }
@@ -136,6 +171,7 @@ function AuthFormView({ mode, configured, onGoogle, onEmailSubmit }: AuthFormPro
     setBusy("email");
     try {
       await onEmailSubmit({
+        flow,
         name: name.trim(),
         email: trimmedEmail,
         password,
@@ -147,193 +183,330 @@ function AuthFormView({ mode, configured, onGoogle, onEmailSubmit }: AuthFormPro
   }
 
   return (
-    <div className="cp-auth-card">
-      <div className="cp-auth-brand-row">
-        <Mark size={26} rec />
-        <span className="cp-auth-wordmark">clipply</span>
-      </div>
-
-      <div className="cp-segmented cp-auth-tabs" role="tablist" aria-label="Account mode">
-        <div
-          className="cp-segmented-thumb"
-          style={{
-            width: "calc((100% - 8px) / 2)",
-            transform: `translateX(${isSignUp ? 0 : 100}%)`,
-          }}
-          aria-hidden="true"
-        />
-        <Link
-          href="/signup"
-          role="tab"
-          aria-selected={isSignUp}
-          className="cp-segmented-btn cp-auth-tab-link"
-          data-active={isSignUp ? "true" : "false"}
-        >
-          Create account
-        </Link>
-        <Link
-          href="/login"
-          role="tab"
-          aria-selected={!isSignUp}
-          className="cp-segmented-btn cp-auth-tab-link"
-          data-active={!isSignUp ? "true" : "false"}
-        >
-          Sign in
-        </Link>
-      </div>
-
-      <div className="cp-auth-head">
-        <h1>{isSignUp ? "Create your studio." : "Welcome back."}</h1>
-        <p>
-          {isSignUp
-            ? "Start with free trial credits for short stories. No prompts to write."
-            : "Pick up where you left off with your drafts and approval queue."}
-        </p>
-      </div>
-
-      {!configured && (
-        <div className="cp-auth-notice" role="status">
-          Backend setup pending. Add your Convex and Google OAuth keys in{" "}
-          <code>.env.local</code> to activate live sign-in.
+    <div className="cp-auth-shell cp-freckles">
+      <header className="cp-auth-topbar">
+        <div className="cp-wrap cp-auth-topbar-inner">
+          <Link className="cp-brand" href="/">
+            <Mark size={26} rec />
+            <span>clipply</span>
+          </Link>
+          <ThemeToggle />
         </div>
-      )}
+      </header>
 
-      {notice && (
-        <div className="cp-auth-notice" role="status">
-          {notice}
-        </div>
-      )}
+      <main className="cp-wrap cp-auth-main">
+        <div className="cp-auth-stage" data-mode={mode}>
+          {/* Animated Clipply studio pane (desktop only) */}
+          <div className="cp-auth-stage-visual">
+            <AuthMotionStage mode={mode} />
+          </div>
 
-      {error && (
-        <div className="cp-auth-error" role="alert">
-          {error}
-        </div>
-      )}
+          {/* Calm anchored form column */}
+          <section
+            className="cp-auth-stage-form"
+            aria-label={isSignUp ? "Create account" : "Sign in"}
+          >
+            <div className="cp-auth-card">
+              <div className="cp-auth-card-top">
+                <div className="cp-auth-brand-row">
+                  <Mark size={22} rec />
+                  <span className="cp-auth-wordmark">clipply</span>
+                </div>
 
-      <button
-        type="button"
-        className="cp-google-btn"
-        onClick={handleGoogle}
-        disabled={busy !== null}
-      >
-        <GoogleIcon />
-        <span>
-          {busy === "google" ? "Redirecting to Google..." : "Continue with Google"}
-        </span>
-      </button>
+                {/* Instant mode toggle with smooth gliding thumb */}
+                <div
+                  className="cp-segmented cp-auth-tabs"
+                  role="tablist"
+                  aria-label="Account mode"
+                >
+                  <div
+                    className="cp-segmented-thumb"
+                    style={{
+                      width: "calc((100% - 8px) / 2)",
+                      transform: `translateX(${isSignUp ? 0 : 100}%)`,
+                    }}
+                    aria-hidden="true"
+                  />
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={isSignUp}
+                    className="cp-segmented-btn cp-auth-tab-btn"
+                    data-active={isSignUp ? "true" : "false"}
+                    onClick={() => switchMode("signUp")}
+                  >
+                    Create account
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={!isSignUp}
+                    className="cp-segmented-btn cp-auth-tab-btn"
+                    data-active={!isSignUp ? "true" : "false"}
+                    onClick={() => switchMode("signIn")}
+                  >
+                    Sign in
+                  </button>
+                </div>
+              </div>
 
-      <div className="cp-auth-divider" aria-hidden="true">
-        <span>or use email</span>
-      </div>
+              {!configured && (
+                <div className="cp-auth-notice" role="status">
+                  Backend setup pending. Add your Convex and Google OAuth keys in{" "}
+                  <code>.env.local</code> to activate live sign-in.
+                </div>
+              )}
 
-      <form className="cp-auth-form" onSubmit={handleSubmit} noValidate>
-        {isSignUp && (
-          <label className="cp-field">
-            <span>Name (optional)</span>
-            <input
-              type="text"
-              name="name"
-              autoComplete="name"
-              placeholder="Shalom"
-              maxLength={80}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </label>
-        )}
+              {notice && (
+                <div className="cp-auth-notice" role="status">
+                  {notice}
+                </div>
+              )}
 
-        <label className="cp-field">
-          <span>Email</span>
-          <input
-            type="email"
-            name="email"
-            autoComplete="email"
-            inputMode="email"
-            required
-            placeholder="you@example.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </label>
+              {error && (
+                <div className="cp-auth-error" role="alert">
+                  {error}
+                </div>
+              )}
 
-        <label className="cp-field">
-          <div className="cp-field-top">
-            <span>Password</span>
-            {isSignUp && (
-              <span
-                className="cp-field-hint cp-tabular"
-                data-met={passwordReady ? "true" : "false"}
+              {/* Smooth horizontal glide stack: heading + form move together cleanly */}
+              <div className="cp-auth-stack">
+                {/* Pane 1: Create account */}
+                <div
+                  className="cp-auth-pane cp-auth-pane-signup"
+                  aria-hidden={!isSignUp}
+                  data-active={isSignUp ? "true" : "false"}
+                >
+                  <div className="cp-auth-head">
+                    <h1>Create your studio.</h1>
+                    <p>
+                      Start with free trial credits for short stories. No prompts to write.
+                    </p>
+                  </div>
+
+                  <form
+                    className="cp-auth-form"
+                    onSubmit={(e) => handleSubmit("signUp", e)}
+                    noValidate
+                  >
+                    <label className="cp-field">
+                      <span>Name (optional)</span>
+                      <input
+                        type="text"
+                        name="name"
+                        autoComplete="name"
+                        placeholder="Your name"
+                        maxLength={80}
+                        tabIndex={isSignUp ? 0 : -1}
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                      />
+                    </label>
+
+                    <label className="cp-field">
+                      <span>Email</span>
+                      <input
+                        type="email"
+                        name="email"
+                        autoComplete="email"
+                        inputMode="email"
+                        required
+                        placeholder="you@example.com"
+                        tabIndex={isSignUp ? 0 : -1}
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                      />
+                    </label>
+
+                    <label className="cp-field">
+                      <div className="cp-field-top">
+                        <span>Password</span>
+                        <span
+                          className="cp-field-hint cp-tabular"
+                          data-met={signUpPasswordReady ? "true" : "false"}
+                        >
+                          {signUpPasswordReady
+                            ? "Length looks good"
+                            : "10+ characters"}
+                        </span>
+                      </div>
+                      <div className="cp-password-wrap">
+                        <input
+                          type={showSignUpPassword ? "text" : "password"}
+                          name="new-password"
+                          autoComplete="new-password"
+                          required
+                          minLength={10}
+                          placeholder="At least 10 characters"
+                          tabIndex={isSignUp ? 0 : -1}
+                          value={signUpPassword}
+                          onChange={(e) => setSignUpPassword(e.target.value)}
+                        />
+                        <button
+                          type="button"
+                          className="cp-password-toggle"
+                          tabIndex={isSignUp ? 0 : -1}
+                          onClick={() =>
+                            setShowSignUpPassword((prev) => !prev)
+                          }
+                          aria-label={
+                            showSignUpPassword
+                              ? "Hide password"
+                              : "Show password"
+                          }
+                        >
+                          {showSignUpPassword ? "Hide" : "Show"}
+                        </button>
+                      </div>
+                    </label>
+
+                    <button
+                      type="submit"
+                      className="cp-btn cp-auth-submit"
+                      tabIndex={isSignUp ? 0 : -1}
+                      disabled={busy !== null}
+                    >
+                      <span>
+                        {busy === "email" && isSignUp
+                          ? "Creating account..."
+                          : "Create account"}
+                      </span>
+                      <i aria-hidden="true" />
+                    </button>
+                  </form>
+                </div>
+
+                {/* Pane 2: Sign in */}
+                <div
+                  className="cp-auth-pane cp-auth-pane-signin"
+                  aria-hidden={isSignUp}
+                  data-active={!isSignUp ? "true" : "false"}
+                >
+                  <div className="cp-auth-head">
+                    <h1>Welcome back.</h1>
+                    <p>
+                      Pick up where you left off with your drafts and approval queue.
+                    </p>
+                  </div>
+
+                  <form
+                    className="cp-auth-form"
+                    onSubmit={(e) => handleSubmit("signIn", e)}
+                    noValidate
+                  >
+                    <label className="cp-field">
+                      <span>Email</span>
+                      <input
+                        type="email"
+                        name="email"
+                        autoComplete="email"
+                        inputMode="email"
+                        required
+                        placeholder="you@example.com"
+                        tabIndex={!isSignUp ? 0 : -1}
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                      />
+                    </label>
+
+                    <label className="cp-field">
+                      <span>Password</span>
+                      <div className="cp-password-wrap">
+                        <input
+                          type={showSignInPassword ? "text" : "password"}
+                          name="current-password"
+                          autoComplete="current-password"
+                          required
+                          minLength={1}
+                          placeholder="Enter your password"
+                          tabIndex={!isSignUp ? 0 : -1}
+                          value={signInPassword}
+                          onChange={(e) => setSignInPassword(e.target.value)}
+                        />
+                        <button
+                          type="button"
+                          className="cp-password-toggle"
+                          tabIndex={!isSignUp ? 0 : -1}
+                          onClick={() =>
+                            setShowSignInPassword((prev) => !prev)
+                          }
+                          aria-label={
+                            showSignInPassword
+                              ? "Hide password"
+                              : "Show password"
+                          }
+                        >
+                          {showSignInPassword ? "Hide" : "Show"}
+                        </button>
+                      </div>
+                    </label>
+
+                    <button
+                      type="submit"
+                      className="cp-btn cp-auth-submit"
+                      tabIndex={!isSignUp ? 0 : -1}
+                      disabled={busy !== null}
+                    >
+                      <span>
+                        {busy === "email" && !isSignUp
+                          ? "Signing in..."
+                          : "Sign in"}
+                      </span>
+                      <i aria-hidden="true" />
+                    </button>
+                  </form>
+                </div>
+              </div>
+
+              {/* Clean secondary Google option below email flow */}
+              <div className="cp-auth-divider" aria-hidden="true">
+                <span>or</span>
+              </div>
+
+              <button
+                type="button"
+                className="cp-google-btn"
+                onClick={handleGoogle}
+                disabled={busy !== null}
               >
-                {passwordReady ? "Length looks good" : "10+ characters"}
-              </span>
-            )}
-          </div>
-          <div className="cp-password-wrap">
-            <input
-              type={showPassword ? "text" : "password"}
-              name="password"
-              autoComplete={isSignUp ? "new-password" : "current-password"}
-              required
-              minLength={isSignUp ? 10 : 1}
-              placeholder={isSignUp ? "At least 10 characters" : "Enter your password"}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-            <button
-              type="button"
-              className="cp-password-toggle"
-              onClick={() => setShowPassword((prev) => !prev)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
-            >
-              {showPassword ? "Hide" : "Show"}
-            </button>
-          </div>
-        </label>
+                <GoogleIcon />
+                <span>
+                  {busy === "google"
+                    ? "Redirecting to Google..."
+                    : "Continue with Google"}
+                </span>
+              </button>
 
-        <button
-          type="submit"
-          className="cp-btn cp-auth-submit"
-          disabled={busy !== null}
-        >
-          <span>
-            {busy === "email"
-              ? isSignUp
-                ? "Creating account..."
-                : "Signing in..."
-              : isSignUp
-                ? "Create account"
-                : "Sign in"}
-          </span>
-          <i aria-hidden="true" />
-        </button>
-      </form>
-
-      <p className="cp-auth-legal">
-        By continuing you agree to our <Link href="/terms">Terms</Link> and{" "}
-        <Link href="/privacy">Privacy Policy</Link>. Using the same email with Google and
-        password links to one account instead of creating a duplicate.
-      </p>
+              <p className="cp-auth-legal">
+                By continuing you agree to our <Link href="/terms">Terms</Link> and{" "}
+                <Link href="/privacy">Privacy Policy</Link>. Using the same email with Google and
+                password links to one account instead of creating a duplicate.
+              </p>
+            </div>
+          </section>
+        </div>
+      </main>
     </div>
   );
 }
 
-function LiveAuthCard({ mode }: { mode: AuthMode }) {
+function LiveAuthExperience({ initialMode }: { initialMode: AuthMode }) {
   const { signIn } = useAuthActions();
   const router = useRouter();
 
   return (
-    <AuthFormView
-      mode={mode}
+    <AuthExperienceView
+      initialMode={initialMode}
       configured={true}
       onGoogle={async () => {
         await signIn("google", { redirectTo: "/app" });
       }}
-      onEmailSubmit={async ({ name, email, password }) => {
+      onEmailSubmit={async ({ flow, name, email, password }) => {
         const formData = new FormData();
-        formData.set("flow", mode);
+        formData.set("flow", flow);
         formData.set("email", email);
         formData.set("password", password);
-        if (mode === "signUp" && name) {
+        if (flow === "signUp" && name) {
           formData.set("name", name);
         }
         await signIn("password", formData);
@@ -343,10 +516,12 @@ function LiveAuthCard({ mode }: { mode: AuthMode }) {
   );
 }
 
-export function AuthCard({ mode }: { mode: AuthMode }) {
+export function AuthExperience({ initialMode }: { initialMode: AuthMode }) {
   const configured = useConvexConfigured();
   if (!configured) {
-    return <AuthFormView mode={mode} configured={false} />;
+    return <AuthExperienceView initialMode={initialMode} configured={false} />;
   }
-  return <LiveAuthCard mode={mode} />;
+  return <LiveAuthExperience initialMode={initialMode} />;
 }
+
+export { AuthExperience as AuthCard };

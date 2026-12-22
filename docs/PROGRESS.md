@@ -58,7 +58,7 @@ The product spec, brand and design skills are written and in this repo. The land
   - Enforced duplicate-account prevention in `createOrUpdateUser`: normalized email check links verified Google OAuth onto an existing password account instead of duplicating, and blocks unverified password sign-ups when an account already exists
   - Enabled built-in failed sign-in rate limiting (`maxFailedAttempsPerHour: 10`), suspended-account checks in `beforeSessionCreation`, and free-trial ledger grant atomically on first signup
   - Wired `ConvexAuthNextjsServerProvider` (`storage="inMemory"`) + `middleware.ts` so sessions stay in HttpOnly cookies rather than `localStorage`
-  - Built split editorial `/signup` and `/login` pages with Clipply artwork, Google Sign-In button, password visibility toggle, length meter, and graceful setup notice when `NEXT_PUBLIC_CONVEX_URL` is unset
+  - Rebuilt `/signup` and `/login` as a single zero-delay `AuthExperience` (`web/components/AuthCard.tsx`) with `history.replaceState` URL sync, calmly anchored split layout, slower smoothed horizontal sliding form track on desktop and mobile, preserved shared email input, and a pure CSS/SVG animated `AuthMotionStage` (`web/components/AuthMotionStage.tsx`) with a compact mobile header band (no static images)
   - Built `/privacy` and `/terms` legal pages with Google OAuth / YouTube disclosures, `/app` post-auth workspace stub, `error.tsx` boundary, and `loading.tsx` skeleton
   - Added `.env.example` and `web/.env.example` placeholders with zero secrets
 
@@ -82,7 +82,7 @@ The product spec, brand and design skills are written and in this repo. The land
 - Images: all 10 JPGs recompressed from 7.8 MB to about 1 MB (landscape 1200px wide, portrait 640px wide). Images below the hero now load lazily. Hero images stay eager so the scene cycle does not flash.
 - Middle dots in labels like "Pier Four · 01": owner said leave them.
 - Still to check by eye: pace of the email card in the hero (owner found the Campusly one too fast), phone and desktop widths, dark mode.
-- Build needs internet for the Bricolage Grotesque font fetch (next/font/google). Fine locally and on Vercel.
+- Bricolage Grotesque (400, 500) is bundled locally via `@fontsource/bricolage-grotesque`, so builds work without fetching from Google Fonts.
 - FAQ "Who owns the finished videos?" is a legal promise. Confirm it before putting it in the terms page.
 
 ## What is left
