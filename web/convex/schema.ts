@@ -30,6 +30,8 @@ export default defineSchema({
     tone: v.string(),
     defaultLengthSeconds: v.number(),
     frequency: v.string(),
+    defaultStyleSlug: v.optional(v.string()),
+    defaultVoiceSlug: v.optional(v.string()),
     updatedAt: v.number(),
   }).index("by_user", ["userId"]),
 

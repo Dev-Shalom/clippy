@@ -2,8 +2,8 @@
 
 Read this file first, every session. Update it at the end of every slice. Both Claude and Google AI Studio work from the same repo, so this file is how each knows what the other did.
 
-Last updated: 21 Dec 2026, by Google AI Studio
-Current phase: Phase 1 (Foundation), slice 2 (Convex backend, Google + email auth, duplicate-account guard, legal pages, error boundary) done, ready for slice 3 (onboarding)
+Last updated: 22 Dec 2026, by Google AI Studio
+Current phase: Phase 1 (Foundation), slice 3 (onboarding flow and studio home) done, ready for slice 4 (admin shell)
 
 ## Where we are
 
@@ -89,7 +89,7 @@ The product spec, brand and design skills are written and in this repo. The land
 
 ### Phase 1: Foundation (in progress)
 - [x] Slice 2: Convex setup, auth (email and Google), session cookies, login rate limiting
-- [ ] Slice 3: onboarding questionnaire (niche, audience, tone, length, frequency), style picker, voice picker with preview
+- [x] Slice 3: onboarding questionnaire (niche, audience, tone, length, frequency), style picker, voice picker with preview
 - [ ] Slice 4: admin shell (role plus email allow-list plus Google sign-in, server-side checks), dev tier, mock mode flag for all providers
 - [x] Pages: `/signup`, `/login`, `/privacy`, `/terms`
 - [x] Error boundary and skeleton loaders

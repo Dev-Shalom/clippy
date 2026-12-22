@@ -1,7 +1,10 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { mutationGeneric, queryGeneric } from "convex/server";
 import { ConvexError, v } from "convex/values";
-import { ALLOWED_LENGTHS } from "./config";
+import { ALLOWED_LENGTHS, LAUNCH_STYLES, LAUNCH_VOICES } from "./config";
+
+const ALLOWED_STYLE_SLUGS = new Set<string>(LAUNCH_STYLES.map((s) => s.slug));
+const ALLOWED_VOICE_SLUGS = new Set<string>(LAUNCH_VOICES.map((s) => s.slug));
 
 export const currentUser = queryGeneric({
   args: {},
@@ -52,6 +55,44 @@ export const currentUser = queryGeneric({
   },
 });
 
+export const getMyProfile = queryGeneric({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) return null;
+
+    const user = (await ctx.db.get(userId)) as { suspended?: boolean } | null;
+    if (!user || user.suspended) return null;
+
+    const profile = (await ctx.db
+      .query("profiles")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .unique()) as {
+      niche: string;
+      audience: string;
+      tone: string;
+      defaultLengthSeconds: number;
+      frequency: string;
+      defaultStyleSlug?: string;
+      defaultVoiceSlug?: string;
+      updatedAt: number;
+    } | null;
+
+    if (!profile) return null;
+
+    return {
+      niche: profile.niche,
+      audience: profile.audience,
+      tone: profile.tone,
+      defaultLengthSeconds: profile.defaultLengthSeconds,
+      frequency: profile.frequency,
+      defaultStyleSlug: profile.defaultStyleSlug ?? LAUNCH_STYLES[0].slug,
+      defaultVoiceSlug: profile.defaultVoiceSlug ?? LAUNCH_VOICES[0].slug,
+      updatedAt: profile.updatedAt,
+    };
+  },
+});
+
 export const saveProfile = mutationGeneric({
   args: {
     niche: v.string(),
@@ -59,6 +100,8 @@ export const saveProfile = mutationGeneric({
     tone: v.string(),
     defaultLengthSeconds: v.number(),
     frequency: v.string(),
+    defaultStyleSlug: v.optional(v.string()),
+    defaultVoiceSlug: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
@@ -86,6 +129,20 @@ export const saveProfile = mutationGeneric({
       throw new ConvexError("Choose one of the supported video lengths.");
     }
 
+    const defaultStyleSlug = (
+      args.defaultStyleSlug?.trim().toLowerCase() ?? LAUNCH_STYLES[0].slug
+    );
+    if (!ALLOWED_STYLE_SLUGS.has(defaultStyleSlug)) {
+      throw new ConvexError("Choose one of the supported launch styles.");
+    }
+
+    const defaultVoiceSlug = (
+      args.defaultVoiceSlug?.trim().toLowerCase() ?? LAUNCH_VOICES[0].slug
+    );
+    if (!ALLOWED_VOICE_SLUGS.has(defaultVoiceSlug)) {
+      throw new ConvexError("Choose one of the supported voices.");
+    }
+
     const existing = await ctx.db
       .query("profiles")
       .withIndex("by_user", (q) => q.eq("userId", userId))
@@ -98,6 +155,8 @@ export const saveProfile = mutationGeneric({
       tone,
       defaultLengthSeconds: args.defaultLengthSeconds,
       frequency,
+      defaultStyleSlug,
+      defaultVoiceSlug,
       updatedAt: Date.now(),
     };
 
