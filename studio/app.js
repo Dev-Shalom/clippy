@@ -444,6 +444,27 @@ function renderPlan(){
 
 /* ---------- Five-step workflow ---------- */
 const STEP_NAMES = ["Story","Scenes and prompts","Upload clips","Voice and captions","Export"];
+
+function pipelinePlan(){
+  return [
+    "CLIPPLY ANIME/3D STUDIO PIPELINE",
+    `Project: ${project.title}`,
+    "",
+    "1. CUTTING - HyperFrames / Remotion: deterministic timeline, Shalom centre frame, beat every 1-2s.",
+    "2. LAYERS - See-through / LayerDiffuse (GPU adapter) or hand-separated PNG/SVG layers.",
+    "3. RIG - Mesh Avatar Studio / Inochi2D / Live2D-style mesh: blink, brows, mouth, head, hair, hoodie.",
+    "4. ACTING - Kalidokit / LangCore optional face capture; never record or clone without consent.",
+    "5. EFFECTS - p5.js rain, petals, speed lines, shake, flash; ClaudeAnimationBase emotion reference.",
+    "6. 3D - three-vrm when a Shalom VRM model exists; parallax, orbit, props in depth.",
+    "7. VOICE/MUSIC - current TTS + town instrumental now; CosyVoice / ACE-Step as checked adapters.",
+    "8. GENERATED INSERTS - Wan2.2 / FramePack / Index-AniSora only on capable GPU/API, storyboard-directed.",
+    "9. FINISH - ffmpeg voice/music/SFX/captions; Anime4K / Video2X optional upscale after artifact check.",
+    "10. CLEANUP - OpenToonz for smears, impact frames and hand-drawn fixes.",
+    "",
+    "Licence/hardware matrix: ANIME-3D-PIPELINE.md. Code licence does not automatically cover model weights or output rights."
+  ].join("\n");
+}
+
 const STEP_NEXT = ["Next: scenes and prompts","Next: upload clips","Next: voice and captions","Next: export","Done. Start a new video"];
 let currentStep = Math.min(5, Math.max(1, Number(localStorage.getItem("clipply-step")) || 1));
 function showStep(n){
@@ -502,6 +523,7 @@ $("#musicInput").addEventListener("change", e=>{ musicFile=e.target.files[0]||nu
 $("#exportJson").addEventListener("click", ()=>download(slug()+"-project.json", projectJSON(), "application/json"));
 $("#exportPrompts").addEventListener("click", ()=>download(slug()+"-prompts.txt", promptsTXT()));
 $("#exportAss").addEventListener("click", ()=>download(slug()+"-captions.ass", captionsASS()));
+$("#exportPipeline").addEventListener("click", ()=>download(slug()+"-anime-3d-pipeline.txt", pipelinePlan()));
 $("#exportPlan").addEventListener("click", ()=>download(slug()+"-render-plan.txt", renderPlan()));
 $$("[data-copy-target]").forEach(b=>b.addEventListener("click", ()=>copyText(document.getElementById(b.dataset.copyTarget).textContent, "Render command copied")));
 

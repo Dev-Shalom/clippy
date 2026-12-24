@@ -182,8 +182,22 @@
     <div class="export-list">
       <button type="button" id="exportPrompts"><strong>Prompts</strong><span>Plain text, ready to paste into Google Vids</span></button>
       <button type="button" id="exportAss"><strong>Captions</strong><span>Your saved caption style and timing</span></button>
+      <button type="button" id="exportPipeline"><strong>Anime/3D pipeline plan</strong><span>20-repo workflow: rig, effects, voice, generation and finishing</span></button>
       <button type="button" id="exportPlan"><strong>Render plan and posting caption</strong><span>Every step, plus the text to post with</span></button>
     </div>
+    <details class="advanced" open>
+      <summary>Anime/3D Studio Pipeline</summary>
+      <p class="note">Use the browser tools now, keep heavy GPU models as adapters. Shalom stays centre frame; every beat is directed, not guessed.</p>
+      <ol class="plain-steps">
+        <li><strong>Cut the story:</strong> HyperFrames or Remotion timeline, new beat every 1 to 2 seconds.</li>
+        <li><strong>Rig Shalom:</strong> mesh layers for head, brows, mouth, hair and hoodie; Inochi2D/Live2D-style acting.</li>
+        <li><strong>Add life:</strong> p5.js rain, petals, speed lines, camera shake and impact flashes.</li>
+        <li><strong>Voice and music:</strong> current voice now; CosyVoice and ACE-Step only as checked adapters.</li>
+        <li><strong>3D/generated inserts:</strong> three-vrm for a real browser avatar; Wan2.2, FramePack and AniSora only on GPU/API.</li>
+        <li><strong>Finish:</strong> captions and mix in ffmpeg; Anime4K or Video2X only if the upscale looks clean.</li>
+      </ol>
+      <p class="note">Full licence, hardware and fit matrix: ANIME-3D-PIPELINE.md in the studio folder.</p>
+    </details>
     <details class="advanced">
       <summary>Make the final MP4 on this Mac</summary>
       <p class="note">Put the project file, your downloaded video and the voice files in the studio folder, then run this in Terminal. It joins video, voice, background sound and captions into one 1080 by 1920 MP4.</p>
