@@ -10,10 +10,13 @@ import { ThemeToggle } from "@/app/theme-toggle";
 import { useConvexConfigured } from "@/components/ConvexClientProvider";
 import { ConvexQueryBoundary } from "@/components/ConvexQueryBoundary";
 import { Mark } from "@/components/Logo";
+import { StudioWorkbench } from "@/components/StudioWorkbench";
 import {
+  DEFAULT_PROFILE,
   formatLengthLabel,
   getStyleBySlug,
   getVoiceBySlug,
+  normalizeProfile,
   type StudioProfile,
 } from "@/lib/onboarding";
 
@@ -49,8 +52,19 @@ function StudioHomeView({
   loading?: boolean;
   onSignOut?: () => Promise<void>;
 }) {
-  const style = profile ? getStyleBySlug(profile.defaultStyleSlug) : null;
-  const voice = profile ? getVoiceBySlug(profile.defaultVoiceSlug) : null;
+  const effectiveProfile = profile
+    ? normalizeProfile(profile)
+    : !configured
+      ? normalizeProfile({
+          ...DEFAULT_PROFILE,
+          niche: "Short mysteries",
+          audience: "Curious adults",
+          subTopics: ["Missing ships", "Unexplained signals", "Strange maps"],
+        })
+      : null;
+
+  const style = effectiveProfile ? getStyleBySlug(effectiveProfile.defaultStyleSlug) : null;
+  const voice = effectiveProfile ? getVoiceBySlug(effectiveProfile.defaultVoiceSlug) : null;
 
   return (
     <div className="cp-legal-shell cp-freckles">
@@ -89,11 +103,9 @@ function StudioHomeView({
             <div className="cp-skeleton-line cp-skeleton-title" />
             <div className="cp-skeleton-line cp-skeleton-body" />
           </div>
-        ) : !profile ? (
+        ) : !effectiveProfile ? (
           <div className="cp-status-card cp-studio-empty">
-            <span className="cp-legal-kicker">
-              {configured ? "Step 1 remaining" : "Preview mode"}
-            </span>
+            <span className="cp-legal-kicker">Step 1 remaining</span>
             <h1>
               {user?.name
                 ? `Welcome, ${user.name.split(" ")[0]}.`
@@ -118,23 +130,24 @@ function StudioHomeView({
             <section className="cp-studio-hero">
               <div>
                 <span className="cp-legal-kicker">
-                  {user?.tier === "dev"
-                    ? "Dev studio"
-                    : user?.creditBalance !== null && user?.creditBalance !== undefined
-                      ? `${user.creditBalance} credits available`
-                      : "Studio configured"}
+                  {!configured
+                    ? "Preview studio · Free browser tools"
+                    : user?.tier === "dev"
+                      ? "Dev studio · Free test mode"
+                      : user?.creditBalance !== null && user?.creditBalance !== undefined
+                        ? `${user.creditBalance} credits · Free test mode`
+                        : "Studio configured"}
                 </span>
-                <h1>{profile.niche}</h1>
+                <h1>{effectiveProfile.niche}</h1>
                 <p>
-                  For {profile.audience.toLowerCase()}. Written in a{" "}
-                  {profile.tone.toLowerCase()} tone on a{" "}
-                  {profile.frequency.toLowerCase()} cadence.
+                  For {effectiveProfile.audience.toLowerCase()}. {effectiveProfile.hookStyle} opening,{" "}
+                  {effectiveProfile.tone.toLowerCase()} tone,{" "}
+                  {effectiveProfile.narrationPace.toLowerCase()} pace.
                 </p>
               </div>
               <div className="cp-status-actions">
-                <Link className="cp-btn" href="/onboarding">
-                  <span>Edit studio setup</span>
-                  <i aria-hidden="true" />
+                <Link className="cp-btn-ghost" href="/onboarding">
+                  Edit studio setup
                 </Link>
               </div>
             </section>
@@ -157,7 +170,7 @@ function StudioHomeView({
                     <div>
                       <strong>{style.name}</strong>
                       <span className="cp-tabular">
-                        {style.creditMultiplier.toFixed(1)}× credits
+                        {effectiveProfile.captionStyle}
                       </span>
                     </div>
                   </div>
@@ -175,19 +188,21 @@ function StudioHomeView({
               </article>
 
               <article className="cp-studio-card">
-                <span className="cp-studio-label">Default clip length</span>
+                <span className="cp-studio-label">Default clip & schedule</span>
                 <div className="cp-studio-card-body">
                   <strong className="cp-tabular">
-                    {formatLengthLabel(profile.defaultLengthSeconds)}
+                    {formatLengthLabel(effectiveProfile.defaultLengthSeconds)} · {effectiveProfile.frequency}
                   </strong>
-                  <span>Drafts wait for your approval before posting.</span>
+                  <span>
+                    {effectiveProfile.subTopics.length > 0
+                      ? `Focus: ${effectiveProfile.subTopics.slice(0, 3).join(", ")}`
+                      : effectiveProfile.contentGoal}
+                  </span>
                 </div>
               </article>
             </section>
 
-            <div className="cp-auth-notice">
-              Video generation queue, topic drafts, and real voice audio arrive next in Phase 2.
-            </div>
+            <StudioWorkbench profile={effectiveProfile} />
           </div>
         )}
       </main>

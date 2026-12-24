@@ -1,6 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import {
+  getVoiceTuning,
+  isSpeechSupported,
+  speakText,
+  stopSpeaking,
+} from "@/lib/voiceEngine";
 
 const VOICES = [
   {
@@ -40,90 +46,115 @@ const VOICES = [
 export function VoicesSection() {
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
+  const [speechNotice, setSpeechNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!playingId) {
+    return () => {
+      stopSpeaking();
+    };
+  }, []);
+
+  function handleToggle(voiceId: string) {
+    setSpeechNotice(null);
+
+    if (playingId === voiceId) {
+      stopSpeaking();
+      setPlayingId(null);
       setProgress(0);
       return;
     }
 
-    const start = performance.now();
-    const durationMs = 4500;
-    let rafId = 0;
+    if (!isSpeechSupported()) {
+      setSpeechNotice("Built-in voice preview is not available in this browser.");
+      return;
+    }
 
-    const tick = (now: number) => {
-      const next = Math.min(1, (now - start) / durationMs);
-      setProgress(next);
-      if (next >= 1) {
+    const tuning = getVoiceTuning(voiceId);
+    setPlayingId(voiceId);
+    setProgress(0);
+
+    speakText({
+      text: tuning.sampleLine,
+      voiceSlug: voiceId,
+      onProgress: (ratio) => setProgress(ratio),
+      onEnd: () => {
         setPlayingId(null);
         setProgress(0);
-        return;
-      }
-      rafId = requestAnimationFrame(tick);
-    };
-
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [playingId]);
+      },
+      onUnavailable: (reason) => {
+        setPlayingId(null);
+        setProgress(0);
+        setSpeechNotice(reason);
+      },
+    });
+  }
 
   return (
-    <div className="cp-voices-grid">
-      {VOICES.map((voice) => {
-        const isPlaying = playingId === voice.id;
-        return (
-          <article
-            key={voice.id}
-            className="cp-voice-card"
-            data-playing={isPlaying ? "true" : "false"}
-          >
-            <div className="cp-voice-top">
-              <div>
-                <h3>{voice.name}</h3>
-                <p className="cp-voice-tone">{voice.tone}</p>
+    <div>
+      <div className="cp-voices-grid">
+        {VOICES.map((voice) => {
+          const isPlaying = playingId === voice.id;
+          return (
+            <article
+              key={voice.id}
+              className="cp-voice-card"
+              data-playing={isPlaying ? "true" : "false"}
+            >
+              <div className="cp-voice-top">
+                <div>
+                  <h3>{voice.name}</h3>
+                  <p className="cp-voice-tone">{voice.tone}</p>
+                </div>
+                <button
+                  type="button"
+                  className="cp-play-btn"
+                  data-playing={isPlaying ? "true" : "false"}
+                  onClick={() => handleToggle(voice.id)}
+                  aria-label={isPlaying ? `Stop ${voice.name} preview` : `Preview ${voice.name}`}
+                >
+                  {isPlaying ? (
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                      <rect x="3.5" y="3" width="3" height="10" rx="1" />
+                      <rect x="9.5" y="3" width="3" height="10" rx="1" />
+                    </svg>
+                  ) : (
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                      <path d="M4.5 3.1a.6.6 0 0 1 .9-.52l7.8 4.9a.6.6 0 0 1 0 1.04l-7.8 4.9a.6.6 0 0 1-.9-.52V3.1z" />
+                    </svg>
+                  )}
+                </button>
               </div>
-              <button
-                type="button"
-                className="cp-play-btn"
-                data-playing={isPlaying ? "true" : "false"}
-                onClick={() => setPlayingId(isPlaying ? null : voice.id)}
-                aria-label={isPlaying ? `Stop ${voice.name} preview` : `Preview ${voice.name}`}
-              >
-                {isPlaying ? (
-                  <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                    <rect x="3.5" y="3" width="3" height="10" rx="1" />
-                    <rect x="9.5" y="3" width="3" height="10" rx="1" />
-                  </svg>
-                ) : (
-                  <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                    <path d="M4.5 3.1a.6.6 0 0 1 .9-.52l7.8 4.9a.6.6 0 0 1 0 1.04l-7.8 4.9a.6.6 0 0 1-.9-.52V3.1z" />
-                  </svg>
-                )}
-              </button>
-            </div>
 
-            <div className="cp-voice-wave" aria-hidden="true">
-              {voice.bars.map((h, i) => {
-                const passed = isPlaying && i / voice.bars.length <= progress;
-                return (
-                  <span
-                    key={i}
-                    className="cp-voice-bar"
-                    data-passed={passed ? "true" : "false"}
-                    style={{ height: `${h}%` }}
-                  />
-                );
-              })}
-            </div>
+              <div className="cp-voice-wave" aria-hidden="true">
+                {voice.bars.map((h, i) => {
+                  const passed = isPlaying && i / voice.bars.length <= progress;
+                  return (
+                    <span
+                      key={i}
+                      className="cp-voice-bar"
+                      data-passed={passed ? "true" : "false"}
+                      style={{ height: `${h}%` }}
+                    />
+                  );
+                })}
+              </div>
 
-            <div className="cp-voice-meta">
-              <span>{voice.tier} voice</span>
-              <span className="cp-tabular">
-                {isPlaying ? "Playing preview" : voice.duration}
-              </span>
-            </div>
-          </article>
-        );
-      })}
+              <div className="cp-voice-meta">
+                <span>{voice.tier} voice</span>
+                <span className="cp-tabular">
+                  {isPlaying ? "Speaking preview" : voice.duration}
+                </span>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      {speechNotice && (
+        <p className="cp-voice-note" role="status">
+          {speechNotice}
+        </p>
+      )}
     </div>
   );
 }

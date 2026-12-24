@@ -2,8 +2,8 @@
 
 Read this file first, every session. Update it at the end of every slice. Both Claude and Google AI Studio work from the same repo, so this file is how each knows what the other did.
 
-Last updated: 22 Dec 2026, by Google AI Studio
-Current phase: Phase 1 (Foundation), slice 3 (onboarding flow and studio home) done, ready for slice 4 (admin shell)
+Last updated: 23 Dec 2026, by Google AI Studio
+Current phase: Phase 1–2 bridge (deeper 6-step onboarding, real browser voice preview, and working free-tool Studio Workbench built)
 
 ## Where we are
 
@@ -61,6 +61,14 @@ The product spec, brand and design skills are written and in this repo. The land
   - Rebuilt `/signup` and `/login` as a single zero-delay `AuthExperience` (`web/components/AuthCard.tsx`) with `history.replaceState` URL sync, calmly anchored split layout, slower smoothed horizontal sliding form track on desktop and mobile, preserved shared email input, and a pure CSS/SVG animated `AuthMotionStage` (`web/components/AuthMotionStage.tsx`) with a compact mobile header band (no static images)
   - Built `/privacy` and `/terms` legal pages with Google OAuth / YouTube disclosures, `/app` post-auth workspace stub, `error.tsx` boundary, and `loading.tsx` skeleton
   - Added `.env.example` and `web/.env.example` placeholders with zero secrets
+- [x] Phase 1–2 bridge (deeper 6-step onboarding, real free browser voices, working Studio Workbench):
+  - Extended `web/convex/schema.ts` and `web/convex/users.ts` (`subTopics`, `contentGoal`, `hookStyle`, `endingStyle`, `avoidTopics`, `inspirationNote`, `narrationPace`, `captionStyle`, `preferredDeviceVoice`) and added `web/convex/videos.ts` (`listMyVideos`, `createFreeDraft`, `approveDraft`)
+  - Built `web/lib/voiceEngine.ts` (Web Speech API audible previews with pace/voice matching + Web Audio ambient bed synthesizer)
+  - Built `web/lib/storyEngine.ts` (personalized topic ideas filtered by `avoidTopics` + timed multi-scene storyboards matching hook/tone/ending/style)
+  - Built `web/lib/videoRenderer.ts` (in-browser 540×960 HTML5 Canvas + Ken Burns motion + styled captions + ambient audio + `MediaRecorder` export)
+  - Upgraded `/onboarding` (`OnboardingFlow.tsx`) to 6 deep preference steps with real playable voice previews and optional device voice selector
+  - Built `web/components/StudioWorkbench.tsx` and wired it into `/app` (`StudioHome.tsx`) with idea refresh, live 5-stage pipeline, rendered `<video>` + live narrated storyboard playback, inline editable scene scripts, Download, Approve, and saved draft history
+  - Wired real audible Web Speech playback into landing-page `VoicesSection.tsx`
 
 ## Not tested
 
@@ -70,11 +78,10 @@ The product spec, brand and design skills are written and in this repo. The land
 
 ## Known gaps
 
-- Voice cards animate playback timing only (real sample audio connects in Phase 2).
+- Free test mode uses browser Web Speech voices and Canvas/MediaRecorder exports (spoken narration plays live alongside previews; server-side cloud voices, muxed MP4 narration, and payments plug in next).
 - Pricing shows plan names only. Prices are announced at launch, after cost per video is measured in Phase 2.
-- Live Google/email sign-in awaits owner's Convex deployment (`npx convex dev`) and Google Cloud OAuth env vars (`NEXT_PUBLIC_CONVEX_URL`, `CONVEX_SITE_URL`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `SITE_URL`, `ADMIN_EMAILS`).
+- Live Convex sync for updated `profiles` fields and `videos.ts` requires running `cd web && npx convex dev` (or `npx convex deploy` for production).
 - Draft `/privacy` and `/terms` copy needs legal review before the Phase 3 Google API compliance audit.
-- `/app` is a clean stub ready for Slice 3 onboarding.
 
 ## Review notes (Claude, 21 Dec 2026)
 

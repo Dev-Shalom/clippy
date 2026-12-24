@@ -4,7 +4,7 @@ import { useMutation, useQuery } from "convex/react";
 import { makeFunctionReference } from "convex/server";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import { ThemeToggle } from "@/app/theme-toggle";
 import { useConvexConfigured } from "@/components/ConvexClientProvider";
 import { ConvexQueryBoundary } from "@/components/ConvexQueryBoundary";
@@ -12,19 +12,34 @@ import { Mark } from "@/components/Logo";
 import {
   ALLOWED_LENGTHS,
   AUDIENCE_SUGGESTIONS,
+  AVOID_SUGGESTIONS,
+  CAPTION_STYLES,
+  CONTENT_GOALS,
   DEFAULT_PROFILE,
+  ENDING_STYLES,
   FREE_TRIAL_MAX_SECONDS,
   FREQUENCY_OPTIONS,
+  HOOK_STYLES,
   LAUNCH_STYLES,
   LAUNCH_VOICES,
+  NARRATION_PACES,
   NICHE_SUGGESTIONS,
   TONE_OPTIONS,
   computeCreditCost,
   formatLengthLabel,
   getStyleBySlug,
+  getSubTopicSuggestions,
   getVoiceBySlug,
+  normalizeProfile,
   type StudioProfile,
 } from "@/lib/onboarding";
+import {
+  buildVoiceSampleLine,
+  isSpeechSupported,
+  speakText,
+  stopSpeaking,
+  waitForVoices,
+} from "@/lib/voiceEngine";
 
 const getMyProfileRef = makeFunctionReference<"query", Record<string, never>, StudioProfile | null>(
   "users:getMyProfile"
@@ -40,15 +55,26 @@ const saveProfileRef = makeFunctionReference<
     frequency: string;
     defaultStyleSlug: string;
     defaultVoiceSlug: string;
+    subTopics: string[];
+    contentGoal: string;
+    hookStyle: string;
+    endingStyle: string;
+    avoidTopics: string[];
+    inspirationNote: string;
+    narrationPace: string;
+    captionStyle: string;
+    preferredDeviceVoice: string;
   },
   string
 >("users:saveProfile");
 
 const STEPS = [
   { id: 0, label: "Brief" },
-  { id: 1, label: "Rhythm" },
-  { id: 2, label: "Style" },
-  { id: 3, label: "Voice" },
+  { id: 1, label: "Hooks" },
+  { id: 2, label: "Guardrails" },
+  { id: 3, label: "Rhythm" },
+  { id: 4, label: "Style" },
+  { id: 5, label: "Voice" },
 ] as const;
 
 const PREVIEW_BARS = [32, 68, 92, 50, 82, 42];
@@ -67,6 +93,9 @@ function mapProfileError(err: unknown): string {
   if (lower.includes("supported video lengths")) return "Pick one of the listed video lengths.";
   if (lower.includes("supported launch styles")) return "Pick one of the four launch styles.";
   if (lower.includes("supported voices")) return "Pick one of the listed voices.";
+  if (lower.includes("could not find public function")) {
+    return "Convex needs a quick sync for the new onboarding fields. Run npx convex dev inside web/ and try again.";
+  }
   return "Could not save your setup right now. Check your connection and try again.";
 }
 
@@ -75,6 +104,25 @@ interface OnboardingViewProps {
   initialProfile?: StudioProfile | null;
   loadingInitial?: boolean;
   onSave?: (profile: StudioProfile) => Promise<void>;
+}
+
+function toggleTag(list: string[], value: string, maxItems = 12): string[] {
+  const clean = value.trim();
+  if (!clean) return list;
+  const exists = list.some((item) => item.toLowerCase() === clean.toLowerCase());
+  if (exists) {
+    return list.filter((item) => item.toLowerCase() !== clean.toLowerCase());
+  }
+  if (list.length >= maxItems) return list;
+  return [...list, clean];
+}
+
+function addCustomTag(list: string[], raw: string, maxItems = 12): string[] {
+  const clean = raw.trim().slice(0, 60);
+  if (!clean) return list;
+  if (list.some((item) => item.toLowerCase() === clean.toLowerCase())) return list;
+  if (list.length >= maxItems) return list;
+  return [...list, clean];
 }
 
 function OnboardingFlowView({
@@ -86,31 +134,47 @@ function OnboardingFlowView({
   const [step, setStep] = useState(0);
   const [profile, setProfile] = useState<StudioProfile>(DEFAULT_PROFILE);
   const [hydratedFromServer, setHydratedFromServer] = useState(false);
+  const [customSubTopic, setCustomSubTopic] = useState("");
+  const [customAvoid, setCustomAvoid] = useState("");
   const [previewVoice, setPreviewVoice] = useState<string | null>(null);
+  const [activeDeviceLabel, setActiveDeviceLabel] = useState<string | null>(null);
+  const [deviceVoices, setDeviceVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [speechReady, setSpeechReady] = useState(true);
+  const [voiceNote, setVoiceNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (hydratedFromServer || !initialProfile) return;
-    setProfile({
-      niche: initialProfile.niche,
-      audience: initialProfile.audience,
-      tone: initialProfile.tone,
-      defaultLengthSeconds: initialProfile.defaultLengthSeconds,
-      frequency: initialProfile.frequency,
-      defaultStyleSlug: initialProfile.defaultStyleSlug,
-      defaultVoiceSlug: initialProfile.defaultVoiceSlug,
-    });
+    setProfile(normalizeProfile(initialProfile));
     setHydratedFromServer(true);
   }, [initialProfile, hydratedFromServer]);
 
   useEffect(() => {
-    if (!previewVoice) return;
-    const id = window.setTimeout(() => setPreviewVoice(null), 3200);
-    return () => window.clearTimeout(id);
-  }, [previewVoice]);
+    const supported = isSpeechSupported();
+    setSpeechReady(supported);
+    if (!supported) return;
+    let active = true;
+    void waitForVoices(1200).then((voices) => {
+      if (!active) return;
+      setDeviceVoices(voices);
+    });
+    return () => {
+      active = false;
+      stopSpeaking();
+    };
+  }, []);
 
+  useEffect(() => {
+    if (step !== 5 && previewVoice) {
+      stopSpeaking();
+      setPreviewVoice(null);
+      setActiveDeviceLabel(null);
+    }
+  }, [step, previewVoice]);
+
+  const subTopicSuggestions = getSubTopicSuggestions(profile.niche);
   const selectedStyle = getStyleBySlug(profile.defaultStyleSlug);
   const selectedVoice = getVoiceBySlug(profile.defaultVoiceSlug);
   const estimate = computeCreditCost({
@@ -126,6 +190,9 @@ function OnboardingFlowView({
     setError(null);
     setNotice(null);
     setStep(Math.max(0, Math.min(STEPS.length - 1, next)));
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   }
 
   function handleNext() {
@@ -144,22 +211,84 @@ function OnboardingFlowView({
     }
 
     if (step < STEPS.length - 1) {
-      setStep(step + 1);
+      goToStep(step + 1);
     }
   }
 
   function handleBack() {
     setError(null);
     setNotice(null);
-    if (step > 0) setStep(step - 1);
+    if (step > 0) goToStep(step - 1);
+  }
+
+  function handleVoicePreview(slug: string) {
+    setVoiceNote(null);
+    if (previewVoice === slug) {
+      stopSpeaking();
+      setPreviewVoice(null);
+      setActiveDeviceLabel(null);
+      return;
+    }
+
+    setPreviewVoice(slug);
+    const line = buildVoiceSampleLine({
+      voiceSlug: slug,
+      niche: profile.niche,
+      tone: profile.tone,
+    });
+
+    speakText({
+      text: line,
+      voiceSlug: slug,
+      pace: profile.narrationPace,
+      preferredDeviceVoice: profile.preferredDeviceVoice,
+      onStart: (deviceName) => setActiveDeviceLabel(deviceName),
+      onEnd: () => {
+        setPreviewVoice(null);
+        setActiveDeviceLabel(null);
+      },
+      onUnavailable: (reason) => {
+        setPreviewVoice(null);
+        setActiveDeviceLabel(null);
+        setVoiceNote(reason);
+      },
+    });
+  }
+
+  function handleAddSubTopic() {
+    const next = addCustomTag(profile.subTopics, customSubTopic, 12);
+    setProfile((prev) => ({ ...prev, subTopics: next }));
+    setCustomSubTopic("");
+  }
+
+  function handleAddAvoidTopic() {
+    const next = addCustomTag(profile.avoidTopics, customAvoid, 12);
+    setProfile((prev) => ({ ...prev, avoidTopics: next }));
+    setCustomAvoid("");
+  }
+
+  function handleSubTopicKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      handleAddSubTopic();
+    }
+  }
+
+  function handleAvoidKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      handleAddAvoidTopic();
+    }
   }
 
   async function handleFinish() {
     setError(null);
     setNotice(null);
+    stopSpeaking();
+    setPreviewVoice(null);
 
     if (!profile.niche.trim() || !profile.audience.trim()) {
-      setStep(0);
+      goToStep(0);
       setError("Add your niche and audience before saving.");
       return;
     }
@@ -177,11 +306,17 @@ function OnboardingFlowView({
         ...profile,
         niche: profile.niche.trim(),
         audience: profile.audience.trim(),
+        inspirationNote: profile.inspirationNote.trim(),
       });
     } catch (err) {
       setError(mapProfileError(err));
       setSaving(false);
     }
+  }
+
+  function getPanePosition(paneIndex: number): "left" | "center" | "right" {
+    if (step === paneIndex) return "center";
+    return paneIndex < step ? "left" : "right";
   }
 
   return (
@@ -241,18 +376,18 @@ function OnboardingFlowView({
           </div>
         ) : (
           <div className="cp-onb-stack">
-            {/* Step 1: Channel brief */}
+            {/* Step 1: Channel brief & sub-topics */}
             <section
               className="cp-onb-pane"
               data-active={step === 0 ? "true" : "false"}
-              data-position={step === 0 ? "center" : "left"}
+              data-position={getPanePosition(0)}
               aria-hidden={step !== 0}
             >
               <div className="cp-onb-head">
                 <span className="cp-legal-kicker">Step 1 · Channel brief</span>
                 <h1>What does your channel make?</h1>
                 <p>
-                  Give Clipply the direction once so every draft matches your voice without prompts.
+                  Share your focus and favorite angles so Clipply suggests stories that actually fit your channel.
                 </p>
               </div>
 
@@ -289,6 +424,80 @@ function OnboardingFlowView({
               </div>
 
               <div className="cp-onb-section">
+                <span className="cp-onb-group-label">
+                  Sub-topics you want more of ({profile.subTopics.length} selected)
+                </span>
+                <div className="cp-onb-chips">
+                  {subTopicSuggestions.map((item) => {
+                    const selected = profile.subTopics.some(
+                      (tag) => tag.toLowerCase() === item.toLowerCase()
+                    );
+                    return (
+                      <button
+                        key={item}
+                        type="button"
+                        className="cp-onb-chip"
+                        data-selected={selected ? "true" : "false"}
+                        tabIndex={step === 0 ? 0 : -1}
+                        onClick={() =>
+                          setProfile((prev) => ({
+                            ...prev,
+                            subTopics: toggleTag(prev.subTopics, item),
+                          }))
+                        }
+                      >
+                        {item}
+                      </button>
+                    );
+                  })}
+                  {profile.subTopics
+                    .filter(
+                      (tag) =>
+                        !subTopicSuggestions.some(
+                          (s) => s.toLowerCase() === tag.toLowerCase()
+                        )
+                    )
+                    .map((custom) => (
+                      <button
+                        key={custom}
+                        type="button"
+                        className="cp-onb-chip"
+                        data-selected="true"
+                        tabIndex={step === 0 ? 0 : -1}
+                        onClick={() =>
+                          setProfile((prev) => ({
+                            ...prev,
+                            subTopics: toggleTag(prev.subTopics, custom),
+                          }))
+                        }
+                      >
+                        {custom} ×
+                      </button>
+                    ))}
+                </div>
+                <div className="cp-onb-tag-add">
+                  <input
+                    type="text"
+                    placeholder="Add a custom angle, like lighthouses or cold cases"
+                    maxLength={60}
+                    tabIndex={step === 0 ? 0 : -1}
+                    value={customSubTopic}
+                    onChange={(e) => setCustomSubTopic(e.target.value)}
+                    onKeyDown={handleSubTopicKeyDown}
+                  />
+                  <button
+                    type="button"
+                    className="cp-onb-add-btn"
+                    tabIndex={step === 0 ? 0 : -1}
+                    onClick={handleAddSubTopic}
+                    disabled={!customSubTopic.trim()}
+                  >
+                    Add
+                  </button>
+                </div>
+              </div>
+
+              <div className="cp-onb-section">
                 <label className="cp-field">
                   <span>Who watches it</span>
                   <input
@@ -319,6 +528,48 @@ function OnboardingFlowView({
                   ))}
                 </div>
               </div>
+            </section>
+
+            {/* Step 2: Goal, tone, hooks & endings */}
+            <section
+              className="cp-onb-pane"
+              data-active={step === 1 ? "true" : "false"}
+              data-position={getPanePosition(1)}
+              aria-hidden={step !== 1}
+            >
+              <div className="cp-onb-head">
+                <span className="cp-legal-kicker">Step 2 · Storytelling</span>
+                <h1>How should drafts open and land?</h1>
+                <p>
+                  These choices shape every generated topic idea, opening hook, and final sentence.
+                </p>
+              </div>
+
+              <div className="cp-onb-section">
+                <span className="cp-onb-group-label">Primary goal</span>
+                <div className="cp-onb-tone-grid" role="radiogroup" aria-label="Primary goal">
+                  {CONTENT_GOALS.map((item) => {
+                    const selected = profile.contentGoal === item.label;
+                    return (
+                      <button
+                        key={item.label}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        className="cp-onb-option-card"
+                        data-selected={selected ? "true" : "false"}
+                        tabIndex={step === 1 ? 0 : -1}
+                        onClick={() =>
+                          setProfile((prev) => ({ ...prev, contentGoal: item.label }))
+                        }
+                      >
+                        <strong>{item.label}</strong>
+                        <span>{item.hint}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
               <div className="cp-onb-section">
                 <span className="cp-onb-group-label">Default tone</span>
@@ -333,7 +584,7 @@ function OnboardingFlowView({
                         aria-checked={selected}
                         className="cp-onb-option-card"
                         data-selected={selected ? "true" : "false"}
-                        tabIndex={step === 0 ? 0 : -1}
+                        tabIndex={step === 1 ? 0 : -1}
                         onClick={() =>
                           setProfile((prev) => ({ ...prev, tone: item.label }))
                         }
@@ -345,20 +596,185 @@ function OnboardingFlowView({
                   })}
                 </div>
               </div>
+
+              <div className="cp-onb-section">
+                <span className="cp-onb-group-label">Opening hook style</span>
+                <div className="cp-onb-tone-grid" role="radiogroup" aria-label="Opening hook style">
+                  {HOOK_STYLES.map((item) => {
+                    const selected = profile.hookStyle === item.label;
+                    return (
+                      <button
+                        key={item.label}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        className="cp-onb-option-card"
+                        data-selected={selected ? "true" : "false"}
+                        tabIndex={step === 1 ? 0 : -1}
+                        onClick={() =>
+                          setProfile((prev) => ({ ...prev, hookStyle: item.label }))
+                        }
+                      >
+                        <strong>{item.label}</strong>
+                        <span>{item.hint}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="cp-onb-section">
+                <span className="cp-onb-group-label">Preferred ending</span>
+                <div className="cp-onb-tone-grid" role="radiogroup" aria-label="Preferred ending">
+                  {ENDING_STYLES.map((item) => {
+                    const selected = profile.endingStyle === item.label;
+                    return (
+                      <button
+                        key={item.label}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        className="cp-onb-option-card"
+                        data-selected={selected ? "true" : "false"}
+                        tabIndex={step === 1 ? 0 : -1}
+                        onClick={() =>
+                          setProfile((prev) => ({ ...prev, endingStyle: item.label }))
+                        }
+                      >
+                        <strong>{item.label}</strong>
+                        <span>{item.hint}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </section>
 
-            {/* Step 2: Pacing & schedule */}
+            {/* Step 3: Guardrails & direction note */}
             <section
               className="cp-onb-pane"
-              data-active={step === 1 ? "true" : "false"}
-              data-position={step === 1 ? "center" : step < 1 ? "right" : "left"}
-              aria-hidden={step !== 1}
+              data-active={step === 2 ? "true" : "false"}
+              data-position={getPanePosition(2)}
+              aria-hidden={step !== 2}
             >
               <div className="cp-onb-head">
-                <span className="cp-legal-kicker">Step 2 · Rhythm</span>
-                <h1>Set your length and pace.</h1>
+                <span className="cp-legal-kicker">Step 3 · Guardrails</span>
+                <h1>What should Clipply skip?</h1>
                 <p>
-                  You can always change these per video before rendering starts.
+                  Keep drafts strictly inside your comfort zone. We filter out avoided topics when generating ideas.
+                </p>
+              </div>
+
+              <div className="cp-onb-section">
+                <span className="cp-onb-group-label">
+                  Topics or styles to avoid ({profile.avoidTopics.length} selected)
+                </span>
+                <div className="cp-onb-chips">
+                  {AVOID_SUGGESTIONS.map((item) => {
+                    const selected = profile.avoidTopics.some(
+                      (tag) => tag.toLowerCase() === item.toLowerCase()
+                    );
+                    return (
+                      <button
+                        key={item}
+                        type="button"
+                        className="cp-onb-chip"
+                        data-selected={selected ? "true" : "false"}
+                        tabIndex={step === 2 ? 0 : -1}
+                        onClick={() =>
+                          setProfile((prev) => ({
+                            ...prev,
+                            avoidTopics: toggleTag(prev.avoidTopics, item),
+                          }))
+                        }
+                      >
+                        {item}
+                      </button>
+                    );
+                  })}
+                  {profile.avoidTopics
+                    .filter(
+                      (tag) =>
+                        !AVOID_SUGGESTIONS.some(
+                          (s) => s.toLowerCase() === tag.toLowerCase()
+                        )
+                    )
+                    .map((custom) => (
+                      <button
+                        key={custom}
+                        type="button"
+                        className="cp-onb-chip"
+                        data-selected="true"
+                        tabIndex={step === 2 ? 0 : -1}
+                        onClick={() =>
+                          setProfile((prev) => ({
+                            ...prev,
+                            avoidTopics: toggleTag(prev.avoidTopics, custom),
+                          }))
+                        }
+                      >
+                        {custom} ×
+                      </button>
+                    ))}
+                </div>
+
+                <div className="cp-onb-tag-add">
+                  <input
+                    type="text"
+                    placeholder="Add a topic to avoid"
+                    maxLength={60}
+                    tabIndex={step === 2 ? 0 : -1}
+                    value={customAvoid}
+                    onChange={(e) => setCustomAvoid(e.target.value)}
+                    onKeyDown={handleAvoidKeyDown}
+                  />
+                  <button
+                    type="button"
+                    className="cp-onb-add-btn"
+                    tabIndex={step === 2 ? 0 : -1}
+                    onClick={handleAddAvoidTopic}
+                    disabled={!customAvoid.trim()}
+                  >
+                    Add
+                  </button>
+                </div>
+              </div>
+
+              <div className="cp-onb-section">
+                <label className="cp-field">
+                  <span>Optional channel feel note</span>
+                  <textarea
+                    rows={4}
+                    maxLength={320}
+                    tabIndex={step === 2 ? 0 : -1}
+                    placeholder="Example: Quiet late-night pacing, concrete dates and numbers, no loud intro lines."
+                    value={profile.inspirationNote}
+                    onChange={(e) =>
+                      setProfile((prev) => ({
+                        ...prev,
+                        inspirationNote: e.target.value,
+                      }))
+                    }
+                  />
+                </label>
+                <span className="cp-onb-helper-text cp-tabular">
+                  {profile.inspirationNote.length} / 320 characters
+                </span>
+              </div>
+            </section>
+
+            {/* Step 4: Pacing, schedule & caption style */}
+            <section
+              className="cp-onb-pane"
+              data-active={step === 3 ? "true" : "false"}
+              data-position={getPanePosition(3)}
+              aria-hidden={step !== 3}
+            >
+              <div className="cp-onb-head">
+                <span className="cp-legal-kicker">Step 4 · Rhythm</span>
+                <h1>Set length, pace, and captions.</h1>
+                <p>
+                  You can adjust any of these per draft inside the studio before rendering.
                 </p>
               </div>
 
@@ -380,7 +796,7 @@ function OnboardingFlowView({
                         aria-checked={selected}
                         className="cp-onb-length-pill"
                         data-selected={selected ? "true" : "false"}
-                        tabIndex={step === 1 ? 0 : -1}
+                        tabIndex={step === 3 ? 0 : -1}
                         onClick={() =>
                           setProfile((prev) => ({
                             ...prev,
@@ -390,6 +806,64 @@ function OnboardingFlowView({
                       >
                         <strong className="cp-tabular">{formatLengthLabel(len)}</strong>
                         <span>{overTrial ? "Paid / dev" : "Free trial"}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="cp-onb-section">
+                <span className="cp-onb-group-label">Narration pace</span>
+                <div className="cp-onb-pace-grid" role="radiogroup" aria-label="Narration pace">
+                  {NARRATION_PACES.map((item) => {
+                    const selected = profile.narrationPace === item.label;
+                    return (
+                      <button
+                        key={item.label}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        className="cp-onb-option-card"
+                        data-selected={selected ? "true" : "false"}
+                        tabIndex={step === 3 ? 0 : -1}
+                        onClick={() =>
+                          setProfile((prev) => ({
+                            ...prev,
+                            narrationPace: item.label,
+                          }))
+                        }
+                      >
+                        <strong>{item.label}</strong>
+                        <span>{item.hint}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="cp-onb-section">
+                <span className="cp-onb-group-label">Caption style</span>
+                <div className="cp-onb-pace-grid" role="radiogroup" aria-label="Caption style">
+                  {CAPTION_STYLES.map((item) => {
+                    const selected = profile.captionStyle === item.label;
+                    return (
+                      <button
+                        key={item.label}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        className="cp-onb-option-card"
+                        data-selected={selected ? "true" : "false"}
+                        tabIndex={step === 3 ? 0 : -1}
+                        onClick={() =>
+                          setProfile((prev) => ({
+                            ...prev,
+                            captionStyle: item.label,
+                          }))
+                        }
+                      >
+                        <strong>{item.label}</strong>
+                        <span>{item.hint}</span>
                       </button>
                     );
                   })}
@@ -413,7 +887,7 @@ function OnboardingFlowView({
                         aria-checked={selected}
                         className="cp-onb-freq-row"
                         data-selected={selected ? "true" : "false"}
-                        tabIndex={step === 1 ? 0 : -1}
+                        tabIndex={step === 3 ? 0 : -1}
                         onClick={() =>
                           setProfile((prev) => ({ ...prev, frequency: item.value }))
                         }
@@ -430,18 +904,18 @@ function OnboardingFlowView({
               </div>
             </section>
 
-            {/* Step 3: Visual style */}
+            {/* Step 5: Visual style */}
             <section
               className="cp-onb-pane"
-              data-active={step === 2 ? "true" : "false"}
-              data-position={step === 2 ? "center" : step < 2 ? "right" : "left"}
-              aria-hidden={step !== 2}
+              data-active={step === 4 ? "true" : "false"}
+              data-position={getPanePosition(4)}
+              aria-hidden={step !== 4}
             >
               <div className="cp-onb-head">
-                <span className="cp-legal-kicker">Step 3 · Visual style</span>
+                <span className="cp-legal-kicker">Step 5 · Visual style</span>
                 <h1>Pick your launch look.</h1>
                 <p>
-                  Four distinct storytelling looks ready at launch. Switch per clip anytime.
+                  Four distinct storytelling looks ready right now. Switch per draft anytime.
                 </p>
               </div>
 
@@ -460,7 +934,7 @@ function OnboardingFlowView({
                       aria-checked={selected}
                       className="cp-onb-style-card"
                       data-selected={selected ? "true" : "false"}
-                      tabIndex={step === 2 ? 0 : -1}
+                      tabIndex={step === 4 ? 0 : -1}
                       onClick={() =>
                         setProfile((prev) => ({
                           ...prev,
@@ -506,20 +980,32 @@ function OnboardingFlowView({
               </div>
             </section>
 
-            {/* Step 4: Voice & review */}
+            {/* Step 6: Real playable voice preview & review */}
             <section
               className="cp-onb-pane"
-              data-active={step === 3 ? "true" : "false"}
-              data-position={step === 3 ? "center" : "right"}
-              aria-hidden={step !== 3}
+              data-active={step === 5 ? "true" : "false"}
+              data-position={getPanePosition(5)}
+              aria-hidden={step !== 5}
             >
               <div className="cp-onb-head">
-                <span className="cp-legal-kicker">Step 4 · Voice & review</span>
-                <h1>Choose a voice and save.</h1>
+                <span className="cp-legal-kicker">Step 6 · Voice & review</span>
+                <h1>Listen to your voices and save.</h1>
                 <p>
-                  Preview pacing now. Real audio samples connect in Phase 2.
+                  Play each profile out loud using your browser&apos;s free built-in voice engine. Studio cloud voices drop in later alongside billing.
                 </p>
               </div>
+
+              {!speechReady && (
+                <div className="cp-auth-notice" role="status">
+                  This browser does not provide built-in speech playback. Pick a voice profile below and preview it later on a modern desktop or mobile browser.
+                </div>
+              )}
+
+              {voiceNote && (
+                <div className="cp-auth-notice" role="status">
+                  {voiceNote}
+                </div>
+              )}
 
               <div
                 className="cp-onb-voice-grid"
@@ -540,7 +1026,7 @@ function OnboardingFlowView({
                         role="radio"
                         aria-checked={selected}
                         className="cp-onb-voice-select"
-                        tabIndex={step === 3 ? 0 : -1}
+                        tabIndex={step === 5 ? 0 : -1}
                         onClick={() =>
                           setProfile((prev) => ({
                             ...prev,
@@ -561,7 +1047,11 @@ function OnboardingFlowView({
                       </button>
 
                       <div className="cp-onb-voice-foot">
-                        <div className="cp-onb-bars" data-playing={playing ? "true" : "false"} aria-hidden="true">
+                        <div
+                          className="cp-onb-bars"
+                          data-playing={playing ? "true" : "false"}
+                          aria-hidden="true"
+                        >
                           {PREVIEW_BARS.map((h, i) => (
                             <span
                               key={i}
@@ -575,12 +1065,11 @@ function OnboardingFlowView({
                         <button
                           type="button"
                           className="cp-onb-preview-btn"
-                          tabIndex={step === 3 ? 0 : -1}
-                          onClick={() =>
-                            setPreviewVoice(playing ? null : voice.slug)
-                          }
+                          tabIndex={step === 5 ? 0 : -1}
+                          onClick={() => handleVoicePreview(voice.slug)}
+                          disabled={!speechReady}
                         >
-                          {playing ? "Stop preview" : "Timing preview"}
+                          {playing ? "Stop voice" : "Play voice"}
                         </button>
                       </div>
                     </div>
@@ -588,24 +1077,49 @@ function OnboardingFlowView({
                 })}
               </div>
 
-              {/* Clean itemized credit estimate */}
+              {activeDeviceLabel && (
+                <p className="cp-onb-helper-text">
+                  Playing with device voice: {activeDeviceLabel} ({profile.narrationPace.toLowerCase()} pace).
+                </p>
+              )}
+
+              {deviceVoices.length > 1 && (
+                <div className="cp-onb-section">
+                  <label className="cp-field">
+                    <span>Optional device voice override (free test mode)</span>
+                    <select
+                      className="cp-onb-select"
+                      tabIndex={step === 5 ? 0 : -1}
+                      value={profile.preferredDeviceVoice}
+                      onChange={(e) =>
+                        setProfile((prev) => ({
+                          ...prev,
+                          preferredDeviceVoice: e.target.value,
+                        }))
+                      }
+                    >
+                      <option value="">Automatic match for selected profile</option>
+                      {deviceVoices.map((v) => (
+                        <option key={`${v.name}-${v.lang}`} value={v.name}>
+                          {v.name} ({v.lang})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+              )}
+
+              {/* Clean itemized credit estimate & clickable jump summary */}
               <div className="cp-onb-receipt">
                 <div className="cp-onb-receipt-head">
                   <div>
-                    <span className="cp-onb-receipt-label">Estimated per clip</span>
+                    <span className="cp-onb-receipt-label">Future credit estimate per clip</span>
                     <div className="cp-onb-receipt-total cp-tabular">
                       {estimate.totalCredits}{" "}
                       <span>{estimate.totalCredits === 1 ? "credit" : "credits"}</span>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    className="cp-onb-edit-btn"
-                    tabIndex={step === 3 ? 0 : -1}
-                    onClick={() => goToStep(0)}
-                  >
-                    Edit brief
-                  </button>
+                  <span className="cp-onb-free-tag">Free test mode active</span>
                 </div>
 
                 <div className="cp-onb-receipt-bar" aria-hidden="true">
@@ -645,10 +1159,56 @@ function OnboardingFlowView({
                 </div>
 
                 <div className="cp-onb-summary-line">
-                  <span>{profile.niche || "No niche yet"}</span>
-                  <span>{profile.audience || "No audience yet"}</span>
-                  <span>{profile.tone}</span>
-                  <span>{profile.frequency}</span>
+                  <button
+                    type="button"
+                    className="cp-onb-jump-pill"
+                    tabIndex={step === 5 ? 0 : -1}
+                    onClick={() => goToStep(0)}
+                  >
+                    {profile.niche || "Add niche"}
+                  </button>
+                  <button
+                    type="button"
+                    className="cp-onb-jump-pill"
+                    tabIndex={step === 5 ? 0 : -1}
+                    onClick={() => goToStep(1)}
+                  >
+                    {profile.hookStyle}
+                  </button>
+                  <button
+                    type="button"
+                    className="cp-onb-jump-pill"
+                    tabIndex={step === 5 ? 0 : -1}
+                    onClick={() => goToStep(1)}
+                  >
+                    {profile.tone}
+                  </button>
+                  <button
+                    type="button"
+                    className="cp-onb-jump-pill"
+                    tabIndex={step === 5 ? 0 : -1}
+                    onClick={() => goToStep(2)}
+                  >
+                    {profile.avoidTopics.length > 0
+                      ? `Avoids ${profile.avoidTopics.length}`
+                      : "No guardrails"}
+                  </button>
+                  <button
+                    type="button"
+                    className="cp-onb-jump-pill"
+                    tabIndex={step === 5 ? 0 : -1}
+                    onClick={() => goToStep(3)}
+                  >
+                    {profile.narrationPace}
+                  </button>
+                  <button
+                    type="button"
+                    className="cp-onb-jump-pill"
+                    tabIndex={step === 5 ? 0 : -1}
+                    onClick={() => goToStep(3)}
+                  >
+                    {profile.captionStyle}
+                  </button>
                 </div>
               </div>
             </section>
@@ -698,7 +1258,7 @@ function OnboardingFlowView({
                 onClick={handleFinish}
                 disabled={saving}
               >
-                <span>{saving ? "Saving..." : "Save studio"}</span>
+                <span>{saving ? "Saving..." : "Save & open studio"}</span>
                 <i aria-hidden="true" />
               </button>
             )}
@@ -728,6 +1288,15 @@ function LiveOnboardingFlow() {
           frequency: profile.frequency,
           defaultStyleSlug: profile.defaultStyleSlug,
           defaultVoiceSlug: profile.defaultVoiceSlug,
+          subTopics: profile.subTopics,
+          contentGoal: profile.contentGoal,
+          hookStyle: profile.hookStyle,
+          endingStyle: profile.endingStyle,
+          avoidTopics: profile.avoidTopics,
+          inspirationNote: profile.inspirationNote,
+          narrationPace: profile.narrationPace,
+          captionStyle: profile.captionStyle,
+          preferredDeviceVoice: profile.preferredDeviceVoice,
         });
         router.push("/app");
       }}

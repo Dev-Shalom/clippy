@@ -6,6 +6,22 @@ import { ALLOWED_LENGTHS, LAUNCH_STYLES, LAUNCH_VOICES } from "./config";
 const ALLOWED_STYLE_SLUGS = new Set<string>(LAUNCH_STYLES.map((s) => s.slug));
 const ALLOWED_VOICE_SLUGS = new Set<string>(LAUNCH_VOICES.map((s) => s.slug));
 
+function cleanStringList(input: string[] | undefined, maxItems = 12, maxLen = 60): string[] {
+  if (!Array.isArray(input)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of input) {
+    if (typeof item !== "string") continue;
+    const trimmed = item.trim().slice(0, maxLen);
+    const key = trimmed.toLowerCase();
+    if (!trimmed || seen.has(key)) continue;
+    seen.add(key);
+    out.push(trimmed);
+    if (out.length >= maxItems) break;
+  }
+  return out;
+}
+
 export const currentUser = queryGeneric({
   args: {},
   handler: async (ctx) => {
@@ -75,6 +91,15 @@ export const getMyProfile = queryGeneric({
       frequency: string;
       defaultStyleSlug?: string;
       defaultVoiceSlug?: string;
+      subTopics?: string[];
+      contentGoal?: string;
+      hookStyle?: string;
+      endingStyle?: string;
+      avoidTopics?: string[];
+      inspirationNote?: string;
+      narrationPace?: string;
+      captionStyle?: string;
+      preferredDeviceVoice?: string;
       updatedAt: number;
     } | null;
 
@@ -88,6 +113,15 @@ export const getMyProfile = queryGeneric({
       frequency: profile.frequency,
       defaultStyleSlug: profile.defaultStyleSlug ?? LAUNCH_STYLES[0].slug,
       defaultVoiceSlug: profile.defaultVoiceSlug ?? LAUNCH_VOICES[0].slug,
+      subTopics: profile.subTopics ?? [],
+      contentGoal: profile.contentGoal ?? "Grow subscribers",
+      hookStyle: profile.hookStyle ?? "Question opener",
+      endingStyle: profile.endingStyle ?? "Open loop",
+      avoidTopics: profile.avoidTopics ?? [],
+      inspirationNote: profile.inspirationNote ?? "",
+      narrationPace: profile.narrationPace ?? "Balanced",
+      captionStyle: profile.captionStyle ?? "Bold centered",
+      preferredDeviceVoice: profile.preferredDeviceVoice ?? "",
       updatedAt: profile.updatedAt,
     };
   },
@@ -102,6 +136,15 @@ export const saveProfile = mutationGeneric({
     frequency: v.string(),
     defaultStyleSlug: v.optional(v.string()),
     defaultVoiceSlug: v.optional(v.string()),
+    subTopics: v.optional(v.array(v.string())),
+    contentGoal: v.optional(v.string()),
+    hookStyle: v.optional(v.string()),
+    endingStyle: v.optional(v.string()),
+    avoidTopics: v.optional(v.array(v.string())),
+    inspirationNote: v.optional(v.string()),
+    narrationPace: v.optional(v.string()),
+    captionStyle: v.optional(v.string()),
+    preferredDeviceVoice: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const userId = await getAuthUserId(ctx);
@@ -157,6 +200,15 @@ export const saveProfile = mutationGeneric({
       frequency,
       defaultStyleSlug,
       defaultVoiceSlug,
+      subTopics: cleanStringList(args.subTopics),
+      contentGoal: (args.contentGoal ?? "Grow subscribers").trim().slice(0, 80),
+      hookStyle: (args.hookStyle ?? "Question opener").trim().slice(0, 80),
+      endingStyle: (args.endingStyle ?? "Open loop").trim().slice(0, 80),
+      avoidTopics: cleanStringList(args.avoidTopics),
+      inspirationNote: (args.inspirationNote ?? "").trim().slice(0, 320),
+      narrationPace: (args.narrationPace ?? "Balanced").trim().slice(0, 60),
+      captionStyle: (args.captionStyle ?? "Bold centered").trim().slice(0, 60),
+      preferredDeviceVoice: (args.preferredDeviceVoice ?? "").trim().slice(0, 140),
       updatedAt: Date.now(),
     };
 
