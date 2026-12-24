@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clipply Studio — In This Town</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark">C</div><div><strong>Clipply</strong><span>STUDIO</span></div></div>
+    <nav>
+      <a href="#overview" class="active">Overview</a>
+      <a href="#ideas">Idea engine</a>
+      <a href="#storyboard">Storyboard</a>
+      <a href="#format">Format lock</a>
+      <a href="#media">Media</a>
+      <a href="#export">Export & render</a>
+    </nav>
+    <div class="side-card">
+      <span class="eyebrow">Hybrid route</span>
+      <p>Story + prompts here.<br>Clips in Google Vids / Flow.<br>Voice, captions, sound + render back here.</p>
+      <div class="adapter"><span class="dot live"></span> Google Vids upload <b>now</b></div>
+      <div class="adapter"><span class="dot later"></span> Video API adapter <b>later</b></div>
+      <div class="adapter"><span class="dot later"></span> TTS adapter <b>later</b></div>
+    </div>
+    <p class="side-foot">Personal studio for Shalom.<br>Local only. Nothing is uploaded.</p>
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <div>
+        <span class="eyebrow">In this town · episode workspace</span>
+        <h1 id="projectTitle" contenteditable="true" spellcheck="false">Don't Turn Around</h1>
+      </div>
+      <div class="top-actions">
+        <span id="saveState" class="save-state">Saved locally</span>
+        <button class="btn ghost" id="resetSample">Reset sample</button>
+        <button class="btn primary" id="exportJsonTop">Export project</button>
+      </div>
+    </header>
+
+    <section id="overview" class="stats">
+      <div class="stat"><span>Scenes</span><strong id="statScenes">6</strong><small>storyboard clips</small></div>
+      <div class="stat"><span>Runtime</span><strong id="statRuntime">49.2s</strong><small>intro + scenes</small></div>
+      <div class="stat"><span>Pace</span><strong id="statPace">Fast</strong><small id="statPaceNote">fast sound, quick beats</small></div>
+      <div class="stat"><span>Caption words</span><strong id="statWords">0</strong><small>one word at a time</small></div>
+      <div class="stat accent"><span>Next step</span><strong id="nextStep">Generate clips</strong><small id="nextStepNote">paste prompts into Google Vids</small></div>
+    </section>
+
+    <div class="layout">
+      <div class="column">
+        <section class="panel" id="ideas">
+          <div class="panel-head">
+            <div><span class="eyebrow">01 · Idea engine</span><h2>Find the town rule</h2></div>
+            <span class="badge">Local templates · no fake AI</span>
+          </div>
+          <p class="muted">Structured local combinations built for your format: a strange rule, a visible countdown or chase, background-character interference, and a suspense twist. Edit anything after generating.</p>
+          <div class="grid3">
+            <label>Flavour
+              <select id="ideaFlavour">
+                <option value="mystery">Playful mystery</option>
+                <option value="emotional">Emotional</option>
+                <option value="comedy">Comedy chaos</option>
+                <option value="suspense">Suspense</option>
+              </select>
+            </label>
+            <label>Pace
+              <select id="paceSelect">
+                <option value="fast">Fast — viral sound</option>
+                <option value="medium">Medium</option>
+                <option value="slow">Slow / emotional</option>
+              </select>
+            </label>
+            <label>Scenes
+              <select id="sceneCount"><option>4</option><option selected>6</option><option>8</option></select>
+            </label>
+          </div>
+          <label class="wide">Your seed idea <span>(optional)</span>
+            <input id="seedIdea" placeholder="e.g. everybody must trade shadows before school">
+          </label>
+          <div class="row">
+            <button class="btn primary big" id="generateIdea">Generate storyline</button>
+            <button class="btn ghost" id="shuffleIdea">Shuffle another</button>
+          </div>
+          <div class="idea-output" id="ideaOutput"></div>
+        </section>
+
+        <section class="panel" id="storyboard">
+          <div class="panel-head">
+            <div><span class="eyebrow">02 · Storyboard</span><h2>Scenes, voice lines & prompts</h2></div>
+            <button class="btn ghost" id="addScene">+ Add scene</button>
+          </div>
+          <div class="rule-box">
+            <label>Town rule / hook<input id="townRule"></label>
+            <label>Twist / suspense ending<input id="twist"></label>
+          </div>
+          <div id="sceneList"></div>
+        </section>
+
+        <section class="panel" id="format">
+          <div class="panel-head">
+            <div><span class="eyebrow">03 · Format lock</span><h2>Your saved format</h2></div>
+            <span class="badge yellow">Locked defaults</span>
+          </div>
+          <div class="format-grid">
+            <div><span>Signature intro</span><strong>“Wait... me? Again?”</strong><small>Record scratch · point at self · shocked face · hard cut into story</small></div>
+            <div><span>Voice</span><strong>Voice 1, young & casual</strong><small><code>avocado_v2:ronan</code> · TTS speed 112 · pitch +18% · cartoonish, niche</small></div>
+            <div><span>Delivery</span><strong>Match the air</strong><small>Whisper for secrets/fear · shout for panic/warning · soft for emotion · tense pause before twist</small></div>
+            <div><span>Background sound</span><strong id="musicName">in_this_town__Instrumental.mp3</strong><small id="musicPath">~/workspace/user/files/in_this_town__Instrumental.mp3</small></div>
+            <div><span>Tempo rule</span><strong id="tempoRule">Fast story = fast sound</strong><small>Slow/emotional = slower, softer · suspense = pull sound back before reveal</small></div>
+            <div><span>Characters</span><strong>Boy + girl, fixed reference</strong><small>Blue hoodie boy · pink hoodie girl · same reference image every clip · lively background characters</small></div>
+            <div class="wide-card"><span>Captions — exact</span><strong>One word at a time · previous word leaves · lower screen</strong>
+              <small>1080×1920 · centre x=540, y=1470 · Noto Sans Black 104 · white, thick black outline, soft shadow · yellow keywords · whisper italic 122 yellow · pop 68% → 114% in 85ms → 100% by 165ms</small></div>
+          </div>
+        </section>
+
+        <section class="panel" id="media">
+          <div class="panel-head">
+            <div><span class="eyebrow">04 · Media</span><h2>Upload generated clips</h2></div>
+            <span class="badge">Browser preview only</span>
+          </div>
+          <p class="muted">Generate in Google Vids / Flow with the prompts above, download, then drop the compiled video or individual clips here. Files stay on this machine — preview uses local object URLs, nothing is sent anywhere.</p>
+          <label class="drop" id="dropZone">
+            <input type="file" id="videoInput" accept="video/*" multiple hidden>
+            <strong>Drop video files or click to choose</strong>
+            <span>Compiled MP4, or Clip 1–6 in order</span>
+          </label>
+          <div id="mediaList" class="media-list"></div>
+          <div class="grid2">
+            <label>Voice segments <span>(intro.mp3, scene-01.mp3 …)</span>
+              <input type="file" id="voiceInput" accept="audio/*" multiple>
+            </label>
+            <label>Background music <span>(optional override)</span>
+              <input type="file" id="musicInput" accept="audio/*">
+            </label>
+          </div>
+          <p class="muted small" id="audioState">Voice: not attached yet — caption preview still runs on narration timing. TTS generation is an adapter for later; Clipply does not fake it.</p>
+        </section>
+
+        <section class="panel" id="export">
+          <div class="panel-head">
+            <div><span class="eyebrow">05 · Export & render</span><h2>Take it out of Clipply</h2></div>
+          </div>
+          <div class="export-grid">
+            <button class="export-card" id="exportJson"><strong>Project JSON</strong><span>Full episode data for render.py</span></button>
+            <button class="export-card" id="exportPrompts"><strong>Prompts TXT</strong><span>Ready to paste into Google Vids</span></button>
+            <button class="export-card" id="exportAss"><strong>Captions ASS</strong><span>Saved style, position & pop animation</span></button>
+            <button class="export-card" id="exportPlan"><strong>Render plan</strong><span>FFmpeg assembly steps & posting caption</span></button>
+          </div>
+          <div class="code-box">
+            <div class="code-head"><span>Local render</span><button class="mini" data-copy-target="renderCmd">Copy</button></div>
+            <code id="renderCmd">python3 render.py --project project.json --video compiled.mp4 --music ~/workspace/user/files/in_this_town__Instrumental.mp3 --voice-dir ./voice --output final.mp4</code>
+          </div>
+          <p class="muted small">render.py assembles 1080×1920 video + timed voice segments + ducked music + ASS captions with FFmpeg. Run <code>python3 render.py --help</code> or add <code>--dry-run</code> to preview the exact command.</p>
+        </section>
+      </div>
+
+      <aside class="preview-column">
+        <div class="phone-wrap">
+          <div class="phone">
+            <video id="previewVideo" playsinline loop></video>
+            <div class="phone-empty" id="phoneEmpty">
+              <div class="mini-characters"><span class="boy"></span><span class="girl"></span></div>
+              <strong>Wait... me? Again?</strong>
+              <span>Upload clips to preview here,<br>or press play for caption timing.</span>
+            </div>
+            <div class="scene-chip" id="sceneChip">Intro</div>
+            <div class="caption-word" id="captionWord"></div>
+            <div class="progress"><span id="progressBar"></span></div>
+          </div>
+          <div class="preview-controls">
+            <button class="btn primary" id="playPreview">▶ Play preview</button>
+            <button class="btn ghost" id="restartPreview">Restart</button>
+          </div>
+          <div class="timeline" id="timeline"></div>
+          <p class="muted small centre" id="previewNote">Caption preview: lower position, one animated word at a time, previous word leaves.</p>
+        </div>
+      </aside>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
