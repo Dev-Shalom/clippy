@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery } from "convex/react";
+import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { makeFunctionReference } from "convex/server";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -1305,15 +1305,50 @@ function OnboardingFlowView({
 
 function LiveOnboardingFlow() {
   const router = useRouter();
-  const savedProfile = useQuery(getMyProfileRef, {});
+  const { isAuthenticated, isLoading } = useConvexAuth();
+  const savedProfile = useQuery(getMyProfileRef, isAuthenticated ? {} : "skip");
   const saveProfile = useMutation(saveProfileRef);
   const saveProfileBase = useMutation(saveProfileBaseRef);
+
+  if (!isLoading && !isAuthenticated) {
+    return (
+      <div className="cp-onb-shell">
+        <header className="cp-onb-topbar">
+          <div className="cp-wrap cp-onb-topbar-inner">
+            <Link className="cp-brand" href="/">
+              <Mark size={25} rec />
+              <span>clipply</span>
+            </Link>
+            <ThemeToggle />
+          </div>
+        </header>
+        <main className="cp-wrap cp-onb-main">
+          <div className="cp-status-card cp-studio-empty">
+            <span className="cp-legal-kicker">Session expired</span>
+            <h1>Sign in to save your setup.</h1>
+            <p>
+              Your sign-in session is no longer active. Sign back in to finish setting up your studio.
+            </p>
+            <div className="cp-status-actions">
+              <Link className="cp-btn" href="/login">
+                <span>Sign in</span>
+                <i aria-hidden="true" />
+              </Link>
+              <Link className="cp-btn-ghost" href="/signup">
+                Create account
+              </Link>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <OnboardingFlowView
       configured={true}
       initialProfile={savedProfile}
-      loadingInitial={savedProfile === undefined}
+      loadingInitial={isLoading || savedProfile === undefined}
       onSave={async (profile) => {
         try {
           await saveProfile({

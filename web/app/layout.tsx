@@ -49,7 +49,7 @@ export default async function RootLayout({
       </head>
       <body>
         {hasConvex ? (
-          <ConvexAuthNextjsServerProvider storage="inMemory">
+          <ConvexAuthNextjsServerProvider>
             {content}
           </ConvexAuthNextjsServerProvider>
         ) : (

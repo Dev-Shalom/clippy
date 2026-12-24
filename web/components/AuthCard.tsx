@@ -502,18 +502,24 @@ function LiveAuthExperience({ initialMode }: { initialMode: AuthMode }) {
           formData.set("name", name);
         }
 
-        const result = await signIn("password", formData);
+        let result = await signIn("password", formData);
 
         // Ensure newly created accounts sign straight in without re-entering details.
-        if (flow === "signUp" && result && result.signingIn === false) {
+        if (flow === "signUp" && (!result || result.signingIn === false)) {
           const retry = new FormData();
           retry.set("flow", "signIn");
           retry.set("email", email);
           retry.set("password", password);
-          await signIn("password", retry);
+          result = await signIn("password", retry);
         }
 
-        // Full navigation ensures fresh HttpOnly session cookies hit middleware cleanly.
+        if (!result || result.signingIn === false) {
+          throw new Error(
+            "Your account was created, but we could not start your session automatically. Please try signing in."
+          );
+        }
+
+        // Full navigation ensures fresh HttpOnly session cookies hit middleware and SSR cleanly.
         const destination = flow === "signUp" ? "/onboarding" : "/app";
         window.location.assign(destination);
       }}
