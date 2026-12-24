@@ -25,12 +25,14 @@ import {
   NARRATION_PACES,
   NICHE_SUGGESTIONS,
   TONE_OPTIONS,
+  clearLocalStudioPreferences,
   computeCreditCost,
   formatLengthLabel,
   getStyleBySlug,
   getSubTopicSuggestions,
   getVoiceBySlug,
-  normalizeProfile,
+  mergeServerAndLocalProfile,
+  saveLocalStudioPreferences,
   type StudioProfile,
 } from "@/lib/onboarding";
 import {
@@ -68,6 +70,35 @@ const saveProfileRef = makeFunctionReference<
   string
 >("users:saveProfile");
 
+const saveProfileBaseRef = makeFunctionReference<
+  "mutation",
+  {
+    niche: string;
+    audience: string;
+    tone: string;
+    defaultLengthSeconds: number;
+    frequency: string;
+    defaultStyleSlug: string;
+    defaultVoiceSlug: string;
+  },
+  string
+>("users:saveProfile");
+
+function isExtraFieldValidatorError(err: unknown): boolean {
+  const raw =
+    err && typeof err === "object" && "data" in err && typeof (err as { data?: unknown }).data === "string"
+      ? (err as { data: string }).data
+      : err instanceof Error
+        ? err.message
+        : String(err ?? "");
+  const lower = raw.toLowerCase();
+  return (
+    lower.includes("argumentvalidationerror") ||
+    lower.includes("extra field") ||
+    lower.includes("not in the validator")
+  );
+}
+
 const STEPS = [
   { id: 0, label: "Brief" },
   { id: 1, label: "Hooks" },
@@ -95,6 +126,9 @@ function mapProfileError(err: unknown): string {
   if (lower.includes("supported voices")) return "Pick one of the listed voices.";
   if (lower.includes("could not find public function")) {
     return "Convex needs a quick sync for the new onboarding fields. Run npx convex dev inside web/ and try again.";
+  }
+  if (lower.includes("argumentvalidationerror") || lower.includes("extra field")) {
+    return "Your live Convex backend is on the older profile schema. Run npx convex dev (or npx convex deploy) inside web/ to sync it.";
   }
   return "Could not save your setup right now. Check your connection and try again.";
 }
@@ -147,7 +181,7 @@ function OnboardingFlowView({
 
   useEffect(() => {
     if (hydratedFromServer || !initialProfile) return;
-    setProfile(normalizeProfile(initialProfile));
+    setProfile(mergeServerAndLocalProfile(initialProfile));
     setHydratedFromServer(true);
   }, [initialProfile, hydratedFromServer]);
 
@@ -1273,6 +1307,7 @@ function LiveOnboardingFlow() {
   const router = useRouter();
   const savedProfile = useQuery(getMyProfileRef, {});
   const saveProfile = useMutation(saveProfileRef);
+  const saveProfileBase = useMutation(saveProfileBaseRef);
 
   return (
     <OnboardingFlowView
@@ -1280,24 +1315,43 @@ function LiveOnboardingFlow() {
       initialProfile={savedProfile}
       loadingInitial={savedProfile === undefined}
       onSave={async (profile) => {
-        await saveProfile({
-          niche: profile.niche,
-          audience: profile.audience,
-          tone: profile.tone,
-          defaultLengthSeconds: profile.defaultLengthSeconds,
-          frequency: profile.frequency,
-          defaultStyleSlug: profile.defaultStyleSlug,
-          defaultVoiceSlug: profile.defaultVoiceSlug,
-          subTopics: profile.subTopics,
-          contentGoal: profile.contentGoal,
-          hookStyle: profile.hookStyle,
-          endingStyle: profile.endingStyle,
-          avoidTopics: profile.avoidTopics,
-          inspirationNote: profile.inspirationNote,
-          narrationPace: profile.narrationPace,
-          captionStyle: profile.captionStyle,
-          preferredDeviceVoice: profile.preferredDeviceVoice,
-        });
+        try {
+          await saveProfile({
+            niche: profile.niche,
+            audience: profile.audience,
+            tone: profile.tone,
+            defaultLengthSeconds: profile.defaultLengthSeconds,
+            frequency: profile.frequency,
+            defaultStyleSlug: profile.defaultStyleSlug,
+            defaultVoiceSlug: profile.defaultVoiceSlug,
+            subTopics: profile.subTopics,
+            contentGoal: profile.contentGoal,
+            hookStyle: profile.hookStyle,
+            endingStyle: profile.endingStyle,
+            avoidTopics: profile.avoidTopics,
+            inspirationNote: profile.inspirationNote,
+            narrationPace: profile.narrationPace,
+            captionStyle: profile.captionStyle,
+            preferredDeviceVoice: profile.preferredDeviceVoice,
+          });
+          clearLocalStudioPreferences();
+        } catch (err) {
+          if (!isExtraFieldValidatorError(err)) {
+            throw err;
+          }
+          // Backwards-compatibility bridge while the live Convex deployment still
+          // validates only the original 7 profile fields.
+          await saveProfileBase({
+            niche: profile.niche,
+            audience: profile.audience,
+            tone: profile.tone,
+            defaultLengthSeconds: profile.defaultLengthSeconds,
+            frequency: profile.frequency,
+            defaultStyleSlug: profile.defaultStyleSlug,
+            defaultVoiceSlug: profile.defaultVoiceSlug,
+          });
+          saveLocalStudioPreferences(profile);
+        }
         router.push("/app");
       }}
     />

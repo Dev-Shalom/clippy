@@ -16,6 +16,7 @@ import {
   formatLengthLabel,
   getStyleBySlug,
   getVoiceBySlug,
+  mergeServerAndLocalProfile,
   normalizeProfile,
   type StudioProfile,
 } from "@/lib/onboarding";
@@ -53,7 +54,7 @@ function StudioHomeView({
   onSignOut?: () => Promise<void>;
 }) {
   const effectiveProfile = profile
-    ? normalizeProfile(profile)
+    ? mergeServerAndLocalProfile(profile)
     : !configured
       ? normalizeProfile({
           ...DEFAULT_PROFILE,

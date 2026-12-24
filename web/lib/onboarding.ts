@@ -243,3 +243,93 @@ export const DEFAULT_PROFILE: StudioProfile = {
   captionStyle: CAPTION_STYLES[0].label,
   preferredDeviceVoice: "",
 };
+
+export interface StudioExtraPreferences {
+  subTopics: string[];
+  contentGoal: string;
+  hookStyle: string;
+  endingStyle: string;
+  avoidTopics: string[];
+  inspirationNote: string;
+  narrationPace: string;
+  captionStyle: string;
+  preferredDeviceVoice: string;
+}
+
+const PREFS_STORAGE_KEY = "clipply:studio-prefs-v1";
+
+export function extractExtraPreferences(profile: StudioProfile): StudioExtraPreferences {
+  return {
+    subTopics: profile.subTopics,
+    contentGoal: profile.contentGoal,
+    hookStyle: profile.hookStyle,
+    endingStyle: profile.endingStyle,
+    avoidTopics: profile.avoidTopics,
+    inspirationNote: profile.inspirationNote,
+    narrationPace: profile.narrationPace,
+    captionStyle: profile.captionStyle,
+    preferredDeviceVoice: profile.preferredDeviceVoice,
+  };
+}
+
+export function saveLocalStudioPreferences(profile: StudioProfile): void {
+  if (typeof window === "undefined") return;
+  try {
+    const payload = extractExtraPreferences(profile);
+    window.localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore storage quota or private-mode restrictions.
+  }
+}
+
+export function clearLocalStudioPreferences(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(PREFS_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
+export function readLocalStudioPreferences(): Partial<StudioExtraPreferences> | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(PREFS_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StudioExtraPreferences>;
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Merges server profile with any locally cached extended preferences when the
+ * live Convex deployment has not yet pushed the newer optional fields.
+ */
+export function mergeServerAndLocalProfile(
+  serverProfile: Partial<StudioProfile> | null | undefined
+): StudioProfile {
+  const local = readLocalStudioPreferences();
+  const hasExtendedOnServer =
+    serverProfile !== null &&
+    serverProfile !== undefined &&
+    ("subTopics" in serverProfile || "hookStyle" in serverProfile);
+
+  if (hasExtendedOnServer || !local) {
+    return normalizeProfile(serverProfile);
+  }
+
+  return normalizeProfile({
+    ...serverProfile,
+    subTopics: Array.isArray(local.subTopics) ? local.subTopics : [],
+    contentGoal: local.contentGoal,
+    hookStyle: local.hookStyle,
+    endingStyle: local.endingStyle,
+    avoidTopics: Array.isArray(local.avoidTopics) ? local.avoidTopics : [],
+    inspirationNote: local.inspirationNote,
+    narrationPace: local.narrationPace,
+    captionStyle: local.captionStyle,
+    preferredDeviceVoice: local.preferredDeviceVoice,
+  });
+}
