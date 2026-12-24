@@ -1,91 +1,85 @@
-# Clipply Studio — Shalom's personal "In this town" MVP
+# clipply studio
 
-Local-only hybrid studio. No deploy, no accounts, no uploads, no spending.
+Shalom's personal studio for "In this town" videos. It runs on your Mac only.
+Nothing is uploaded anywhere.
 
-## Run it
+## Open it
+
+If your Terminal is in the `web` folder, run:
 
 ```bash
-cd ~/workspace/clipply-studio
-python3 -m http.server 8765
+cd ../studio
+python3 -m http.server 8766
 ```
 
-Then open <http://localhost:8765> in your browser.
-(You can also just open `index.html` directly, but the local server is cleaner.)
+Leave that Terminal window open. Then open this in your browser:
 
-## The hybrid workflow
+```text
+http://localhost:8766
+```
 
-1. **Idea engine** — generate a storyline from structured local templates
-   (town rule, chase, twist, pace). Honest label: this is template
-   combination, not an AI model. Edit everything after generating.
-2. **Storyboard** — edit each scene's action, background characters,
-   narration line and emotion (normal / whisper / shout / panic / soft /
-   excited). Every scene auto-builds a Google Vids / Flow prompt with the
-   continuity lock, storyline lock, pacing lock and audio/text lock.
-   Copy buttons on every prompt.
-3. **Generate clips manually** in Google Vids / Flow — attach the same
-   character reference image every clip, Portrait 9:16, insert each clip,
-   download the compiled video.
-4. **Media** — drop the compiled video (or individual clips) into Clipply.
-   Preview is local object URLs only; nothing leaves the machine.
-   Attach voice segments (`intro.mp3`, `scene-01.mp3`, …) and optionally
-   override the music.
-5. **Caption preview** — phone preview plays the video (or a timing-only
-   run) with your saved caption format: one word at a time, previous word
-   leaves, lower position (x=540, y=1470 on 1080×1920), white/yellow
-   keywords, pop animation, bigger italic yellow whisper words.
-6. **Export** — project JSON, prompt pack TXT, captions ASS (exact saved
-   style), and a render plan with posting caption.
-7. **Render** — `render.py` assembles everything with FFmpeg:
+To stop it later, click the Terminal window and press Control + C.
+
+## Make a video: five steps
+
+The screen shows one step at a time. Use the numbered steps at the top, or
+the Back and Next buttons at the bottom. Your work saves by itself on this Mac.
+
+1. **Story.** Pick a feeling and a pace, then press **Make my story**.
+   Clipply writes the town rule, the scenes and the twist. Edit the two
+   lines under "Your story, in two lines" any time.
+2. **Scenes and prompts.** Each scene is one clip. Change the line the voice
+   says or what happens, then press **Copy all prompts**. In Google Vids,
+   paste one prompt at a time, attach the same character reference picture
+   to every clip, keep it portrait, and press Insert after each clip.
+3. **Upload clips.** Download the finished video from Google Vids and drop
+   it into the box on this step.
+4. **Voice and captions.** Attach the voice files if you have them
+   (`intro.mp3`, `scene-01.mp3`, `scene-02.mp3`, and so on), then press
+   **Play preview** to check the captions on the phone.
+5. **Export.** Press **Download project file**. You can also download the
+   prompts, the captions, and the render plan with the posting caption.
+
+## Make the final MP4
+
+Put the downloaded project file, your video and the voice files in this
+`studio` folder, then run:
 
 ```bash
-cd ~/workspace/clipply-studio
-python3 render.py --project dont-turn-around-project.json \
-  --video compiled.mp4 \
+python3 render.py --project project.json --video compiled.mp4 \
   --music ~/workspace/user/files/in_this_town__Instrumental.mp3 \
-  --voice-dir ./voice \
-  --output dont-turn-around-final.mp4
+  --voice-dir ./voice --output final.mp4
 ```
 
-Add `--dry-run` to see the exact FFmpeg command without rendering, or
-`--clips clip1.mp4 clip2.mp4 ...` instead of `--video` to join individual
-clips. `--pitch 1.18` applies the cartoonish +18% pitch to voice segments
-if they were generated flat. Missing voice files are skipped with a
-warning; music and captions still render.
+This joins the video, voice, background sound and captions into one
+1080 by 1920 MP4. Add `--dry-run` to see the exact command without
+rendering. Missing voice files are skipped with a warning.
 
-## Saved format baked in
+## Your saved format is built in
 
-- Signature intro: "Wait... me? Again?" (record scratch, point at self,
-  shocked face, hard cut into story)
-- Voice 1 young & casual (`avocado_v2:ronan`), TTS speed 112, pitch +18%,
-  delivery matched to each scene's emotion
-- Background sound: `in_this_town__Instrumental.mp3`
-  (`~/workspace/user/files/`), tempo matched to storyline pace;
-  suspense = pull sound back before the reveal
-- Captions: Noto Sans Black 104, white with thick black outline and soft
-  shadow, yellow keywords, whisper italic 122 yellow, lower position,
-  pop 68% → 114% in 85ms → 100% by 165ms
-- Same boy/girl designs via fixed character reference; lively background
-  characters in every scene
+- Opening: "Wait... me? Again?" then a hard cut into the story
+- Voice: young and casual, cartoonish, speed 112, pitch raised 18 percent.
+  Whisper for secrets, shout for panic, soft for emotion.
+- Background sound: `in_this_town__Instrumental.mp3`, tempo matched to
+  the story pace. Fast story, fast sound.
+- Captions: one word at a time, low on the screen, white with black
+  outline, yellow key words, bigger italic yellow whisper.
+- Same boy and girl in every clip, lively background people in every scene.
 
-Source of truth: `~/workspace/borrow-mine-edit/series-production-format.md`.
+Full format: `PRODUCTION-FORMAT.md`. Reference form: `REFERENCE-FORM.md`.
 
-## What is intentionally NOT automated yet
+## What Clipply does not do yet
 
-- **Video generation** — manual in Google Vids / Flow (free, best character
-  consistency today). Adapter slot marked in the UI for a paid video API
-  later; the software does not depend on one generator.
-- **TTS voice generation** — attach segment files for now. Adapter slot
-  marked; Clipply does not fake a voice.
-- **Posting** — export gives you the MP4 + posting caption; you post it.
-  Use the platform's licensed sound where possible to avoid claims.
+- It does not generate the clips. That stays in Google Vids for now,
+  because it is free and keeps the characters consistent.
+- It does not make the voice. Attach voice files for now.
+- It does not post. Export gives you the file and caption, you post it.
 
 ## Files
 
-- `index.html`, `styles.css`, `app.js` — the studio (no dependencies,
-  project autosaves to browser localStorage)
-- `render.py` — FFmpeg assembly (Python 3 standard library only)
-- `sample-project.json` — minimal sample for testing `render.py --dry-run`;
-  export the full project JSON from the UI for real renders
+- `index.html`, `styles.css`, `app.js`: the studio. No installs needed.
+- `render.py`: makes the final MP4 with FFmpeg.
+- `sample-project.json`: small sample for testing `render.py --dry-run`.
 
-Sample project preloaded in the UI: **Don't Turn Around**, six fast
-8-second scenes.
+The sample story loaded first is **Don't Turn Around**, six fast scenes.
+Press **Start over with sample** at the top to bring it back.

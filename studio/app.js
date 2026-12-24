@@ -98,7 +98,7 @@ function load(){ try{ const raw = localStorage.getItem("clipply-project"); retur
 function save(){
   localStorage.setItem("clipply-project", JSON.stringify(project));
   const el = $("#saveState"); el.textContent = "Saving…";
-  clearTimeout(save._t); save._t = setTimeout(()=> el.textContent = "Saved locally", 350);
+  clearTimeout(save._t); save._t = setTimeout(()=> el.textContent = "Saved on this Mac", 350);
 }
 function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(()=>t.classList.remove("show"), 2400); }
 function esc(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
@@ -171,12 +171,11 @@ function renderStats(){
   $("#statRuntime").textContent = totalSeconds().toFixed(1)+"s";
   const paceLabel = {fast:"Fast",medium:"Medium",slow:"Slow"}[project.pace];
   $("#statPace").textContent = paceLabel;
-  $("#statPaceNote").textContent = {fast:"fast sound, quick beats",medium:"steady sound, natural beats",slow:"softer sound, gentle beats"}[project.pace];
   $("#tempoRule").textContent = {fast:"Fast story = fast sound",medium:"Medium story = steady sound",slow:"Slow story = slower, softer sound"}[project.pace];
   $("#statWords").textContent = wordEvents().length;
   const hasMedia = mediaFiles.length>0, hasVoice = voiceFiles.length>0;
-  $("#nextStep").textContent = !hasMedia ? "Generate clips" : !hasVoice ? "Add voice segments" : "Render final MP4";
-  $("#nextStepNote").textContent = !hasMedia ? "paste prompts into Google Vids" : !hasVoice ? "intro.mp3, scene-01.mp3 …" : "export, then run render.py";
+  $("#nextStep").textContent = !hasMedia ? "Make the clips" : !hasVoice ? "Add the voice" : "Export your video";
+  $("#nextStepNote").textContent = !hasMedia ? "Copy the prompts into Google Vids" : !hasVoice ? "Step 4: intro.mp3, scene-01.mp3 and so on" : "Step 5: download the project file";
 }
 function renderScenes(){
   const list = $("#sceneList"); list.innerHTML = "";
@@ -188,30 +187,29 @@ function renderScenes(){
         <span class="scene-num">${i+1}</span>
         <input data-f="title" value="${esc(s.title)}" aria-label="Scene title">
         <div class="scene-tools">
-          <button class="mini" data-act="copy">Copy prompt</button>
+          <button class="mini" data-act="copy">Copy this prompt</button>
           <button class="mini" data-act="up" ${i===0?"disabled":""}>↑</button>
           <button class="mini" data-act="down" ${i===project.scenes.length-1?"disabled":""}>↓</button>
           <button class="mini" data-act="del">Delete</button>
         </div>
       </div>
       <div class="scene-grid">
-        <label>Duration (s)<input data-f="duration" type="number" min="3" max="15" step="1" value="${s.duration}"></label>
-        <label>Emotion
+        <label>Clip length, seconds<input data-f="duration" type="number" min="3" max="15" step="1" value="${s.duration}"></label>
+        <label>Voice feeling
           <select data-f="emotion" class="emotion-${s.emotion}">
             ${EMOTIONS.map(e=>`<option value="${e}" ${e===s.emotion?"selected":""}>${e[0].toUpperCase()+e.slice(1)}</option>`).join("")}
           </select>
         </label>
-        <label>Narration line (action-matched)<input data-f="narration" value="${esc(s.narration)}"></label>
+        <label>Line the voice says<input data-f="narration" value="${esc(s.narration)}"></label>
       </div>
       <div class="scene-grid2">
-        <label>Action<textarea data-f="action" rows="3">${esc(s.action)}</textarea></label>
-        <label>Background characters<textarea data-f="background" rows="3">${esc(s.background)}</textarea></label>
+        <label>What happens<textarea data-f="action" rows="3">${esc(s.action)}</textarea></label>
+        <label>Background people<textarea data-f="background" rows="3">${esc(s.background)}</textarea></label>
       </div>
-      <div class="prompt-box">
-        <div class="prompt-head"><span>Google Vids / Flow prompt · continuity + storyline lock</span>
-        <button class="mini" data-act="copy">Copy</button></div>
-        <pre>${esc(scenePrompt(s,i))}</pre>
-      </div>`;
+      <details class="prompt-details">
+        <summary>See the full prompt for Google Vids</summary>
+        <div class="prompt-box"><pre>${esc(scenePrompt(s,i))}</pre></div>
+      </details>`;
     card.querySelectorAll("[data-f]").forEach(el=>{
       el.addEventListener("input", ()=>{
         const f = el.dataset.f;
@@ -283,8 +281,8 @@ function generateStory(){
       <span class="score">Repeatability <b>same cast + town</b></span>
     </div>`;
   renderAll(); seekPreview(0);
-  toast("Storyline generated — edit any scene below");
-  document.querySelector("#storyboard").scrollIntoView({behavior:"smooth"});
+  toast("Story made. Now check the scenes.");
+  showStep(2);
 }
 function titleFromRule(rule){
   const map = [["don't turn around","Don't Turn Around"],["smile before sunset","Borrow Mine"],
@@ -324,7 +322,7 @@ function tick(now){
 }
 function playPreview(){
   playing = true; playStart = performance.now();
-  $("#playPreview").textContent = "❚❚ Pause preview";
+  $("#playPreview").innerHTML = "Pause preview";
   if(mediaFiles.length){ video.currentTime = Math.min(playOffset, Math.max(0,(video.duration||playOffset+1)-0.05)); video.play().catch(()=>{}); }
   rafId = requestAnimationFrame(tick);
 }
@@ -333,7 +331,7 @@ function pausePreview(){
   if(mediaFiles.length) playOffset = video.currentTime;
   playing = false; cancelAnimationFrame(rafId);
   video.pause();
-  $("#playPreview").textContent = "▶ Play preview";
+  $("#playPreview").innerHTML = 'Play preview <i aria-hidden="true"></i>';
 }
 function seekPreview(t){
   const wasPlaying = playing;
@@ -358,15 +356,15 @@ function handleVideos(files){
     ? "Previewing Clip 1 in the phone. Caption timing runs across the full episode; render.py joins all clips."
     : "Previewing your compiled video with live caption timing over it.";
   renderStats(); seekPreview(0);
-  toast(vids.length>1 ? vids.length+" clips attached" : "Compiled video attached");
+  toast("Video added. Press Next for voice and captions.");
 }
 function handleAudio(){
   const parts = [];
   if(voiceFiles.length) parts.push(`Voice: ${voiceFiles.length} segment file(s) attached (${voiceFiles.map(f=>f.name).join(", ")}).`);
-  else parts.push("Voice: not attached yet — caption preview still runs on narration timing.");
+  else parts.push("No voice attached yet. Caption preview still works.");
   if(musicFile) parts.push(`Music override: ${musicFile.name}.`);
   else parts.push(`Music: ${FORMAT.music.name} (saved format).`);
-  parts.push("TTS generation is an adapter for later; Clipply does not fake it.");
+  parts.push("Clipply does not fake a voice.");
   $("#audioState").textContent = parts.join(" ");
   renderStats();
 }
@@ -443,6 +441,35 @@ function renderPlan(){
   ].join("\n");
 }
 
+
+/* ---------- Five-step workflow ---------- */
+const STEP_NAMES = ["Story","Scenes and prompts","Upload clips","Voice and captions","Export"];
+const STEP_NEXT = ["Next: scenes and prompts","Next: upload clips","Next: voice and captions","Next: export","Done. Start a new video"];
+let currentStep = Math.min(5, Math.max(1, Number(localStorage.getItem("clipply-step")) || 1));
+function showStep(n){
+  currentStep = Math.min(5, Math.max(1, n));
+  localStorage.setItem("clipply-step", String(currentStep));
+  $$(".step-panel").forEach(panel => panel.hidden = Number(panel.dataset.step) !== currentStep);
+  $$(".step-tab").forEach(tab => {
+    const step = Number(tab.dataset.goStep);
+    tab.classList.toggle("current", step === currentStep);
+    tab.classList.toggle("done", step < currentStep);
+    if(step === currentStep) tab.setAttribute("aria-current","step"); else tab.removeAttribute("aria-current");
+  });
+  $("#stepProgress").style.width = (currentStep * 20) + "%";
+  $("#stepBack").disabled = currentStep === 1;
+  $("#stepFooterText").textContent = `Step ${currentStep} of 5 · ${STEP_NAMES[currentStep-1]}`;
+  $("#stepNext").innerHTML = STEP_NEXT[currentStep-1] + ' <i aria-hidden="true"></i>';
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+$$(".step-tab").forEach(tab => tab.addEventListener("click", () => showStep(Number(tab.dataset.goStep))));
+$("#stepBack").addEventListener("click", () => showStep(currentStep - 1));
+$("#stepNext").addEventListener("click", () => {
+  if(currentStep === 5){ showStep(1); toast("Back to step 1. Your project is saved."); }
+  else showStep(currentStep + 1);
+});
+$("#copyAllPrompts").addEventListener("click", () => copyText(promptsTXT(), "All prompts copied. Paste them into Google Vids one at a time."));
+
 /* ---------- Wire up ---------- */
 $("#generateIdea").addEventListener("click", generateStory);
 $("#shuffleIdea").addEventListener("click", generateStory);
@@ -457,7 +484,7 @@ $("#addScene").addEventListener("click", ()=>{
 $("#townRule").addEventListener("input", e=>{ project.rule=e.target.value; renderScenes(); save(); });
 $("#twist").addEventListener("input", e=>{ project.twist=e.target.value; renderScenes(); save(); });
 $("#projectTitle").addEventListener("input", e=>{ project.title=e.target.textContent.trim()||"Untitled"; save(); });
-$("#resetSample").addEventListener("click", ()=>{ project=structuredClone(SAMPLE); $("#ideaOutput").className="idea-output"; renderAll(); seekPreview(0); toast("Sample project restored"); });
+$("#resetSample").addEventListener("click", ()=>{ project=structuredClone(SAMPLE); $("#ideaOutput").className="idea-output"; renderAll(); seekPreview(0); showStep(1); toast("Sample story restored"); });
 $("#playPreview").addEventListener("click", ()=> playing ? pausePreview() : playPreview());
 $("#restartPreview").addEventListener("click", ()=> seekPreview(0));
 video.addEventListener("timeupdate", ()=>{ if(playing && mediaFiles.length) setCaptionAt(video.currentTime); });
@@ -473,12 +500,11 @@ $("#musicInput").addEventListener("change", e=>{ musicFile=e.target.files[0]||nu
   handleAudio(); });
 
 $("#exportJson").addEventListener("click", ()=>download(slug()+"-project.json", projectJSON(), "application/json"));
-$("#exportJsonTop").addEventListener("click", ()=>download(slug()+"-project.json", projectJSON(), "application/json"));
 $("#exportPrompts").addEventListener("click", ()=>download(slug()+"-prompts.txt", promptsTXT()));
 $("#exportAss").addEventListener("click", ()=>download(slug()+"-captions.ass", captionsASS()));
 $("#exportPlan").addEventListener("click", ()=>download(slug()+"-render-plan.txt", renderPlan()));
 $$("[data-copy-target]").forEach(b=>b.addEventListener("click", ()=>copyText(document.getElementById(b.dataset.copyTarget).textContent, "Render command copied")));
-$$("nav a").forEach(a=>a.addEventListener("click", ()=>{ $$("nav a").forEach(x=>x.classList.remove("active")); a.classList.add("active"); }));
 
 renderAll();
+showStep(currentStep);
 setCaptionAt(0.01);
