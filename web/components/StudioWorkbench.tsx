@@ -16,11 +16,19 @@ import {
   getVoiceBySlug,
   type StudioProfile,
 } from "@/lib/onboarding";
+import type {
+  ApprovalEmailPreview,
+  PipelineCostBreakdown,
+  PipelineJobStep,
+  PipelineRunResult,
+  StageProviderInfo,
+} from "@/lib/providers/types";
 import {
   generateStoryboard,
   generateTopicIdeas,
   type Storyboard,
 } from "@/lib/storyEngine";
+import { buildSrt } from "@/lib/subtitles";
 import {
   isVideoRenderSupported,
   renderStoryboardVideo,
@@ -67,6 +75,21 @@ const approveDraftRef = makeFunctionReference<
   { videoId: string },
   { ok: boolean }
 >("videos:approveDraft");
+
+const recordPipelineRunRef = makeFunctionReference<
+  "mutation",
+  {
+    videoId: string;
+    steps: {
+      step: string;
+      attempts: number;
+      log: string;
+      startedAt: number;
+      finishedAt?: number;
+    }[];
+  },
+  { ok: boolean; count: number }
+>("videos:recordPipelineRun");
 
 const PIPELINE_STAGES = [
   "Scripting",
@@ -155,6 +178,16 @@ interface WorkbenchInnerProps {
     lengthSeconds: number;
   }) => Promise<{ id: string }>;
   onApproveDraftMeta?: (videoId: string) => Promise<void>;
+  onRecordJobSteps?: (
+    videoId: string,
+    steps: {
+      step: string;
+      attempts: number;
+      log: string;
+      startedAt: number;
+      finishedAt?: number;
+    }[]
+  ) => Promise<void>;
 }
 
 function WorkbenchInner({
@@ -162,6 +195,7 @@ function WorkbenchInner({
   canSyncConvex,
   onSaveDraftMeta,
   onApproveDraftMeta,
+  onRecordJobSteps,
 }: WorkbenchInnerProps) {
   const initialIdeas = useMemo(() => generateTopicIdeas(profile, 4), [profile]);
   const [ideas, setIdeas] = useState<string[]>(initialIdeas);
@@ -182,6 +216,11 @@ function WorkbenchInner({
 
   const [storyboard, setStoryboard] = useState<Storyboard | null>(null);
   const [renderedVideo, setRenderedVideo] = useState<RenderedVideoResult | null>(null);
+  const [srtContent, setSrtContent] = useState<string | null>(null);
+  const [jobSteps, setJobSteps] = useState<PipelineJobStep[]>([]);
+  const [providerList, setProviderList] = useState<StageProviderInfo[]>([]);
+  const [costBreakdown, setCostBreakdown] = useState<PipelineCostBreakdown | null>(null);
+  const [emailPreview, setEmailPreview] = useState<ApprovalEmailPreview | null>(null);
   const [savedVideoId, setSavedVideoId] = useState<string | null>(null);
   const [approved, setApproved] = useState(false);
   const [approving, setApproving] = useState(false);
@@ -304,31 +343,82 @@ function WorkbenchInner({
     setIsGenerating(true);
     setApproved(false);
     setRenderProgress(0.08);
-    setRenderLabel("Preparing script");
+    setRenderLabel("Running server pipeline");
     setPipelineIndex(0);
 
     try {
-      await new Promise((r) => window.setTimeout(r, 240));
+      let activeBoard = nextBoard;
+      let latestSteps: PipelineJobStep[] = [];
+
+      // Run Phase 2 server pipeline (falls back locally if offline/unauthenticated).
+      try {
+        const res = await fetch("/api/pipeline/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            topic: nextBoard.title,
+            profile,
+            styleSlug: nextBoard.styleSlug,
+            voiceSlug: nextBoard.voiceSlug,
+            lengthSeconds: nextBoard.totalDurationSec,
+            captionStyle,
+            includeAmbientBed: includeAmbient,
+            existingScenes: saveRecord ? undefined : nextBoard.scenes,
+          }),
+          signal: controller.signal,
+        });
+
+        if (res.ok) {
+          const data = (await res.json()) as PipelineRunResult;
+          activeBoard = data.storyboard;
+          latestSteps = data.jobSteps;
+          setSrtContent(data.subtitles.srt);
+          setJobSteps(data.jobSteps);
+          setProviderList(data.providers);
+          setCostBreakdown(data.costs);
+          setEmailPreview(data.emailPreview);
+        } else {
+          setSrtContent(buildSrt(activeBoard.scenes));
+        }
+      } catch {
+        setSrtContent(buildSrt(activeBoard.scenes));
+      }
+
       setPipelineIndex(1);
-      setRenderProgress(0.18);
-      setRenderLabel("Configuring narration voice");
-      await new Promise((r) => window.setTimeout(r, 220));
+      setRenderProgress(0.2);
+      setRenderLabel("Preparing narration cues and subtitles");
+      await new Promise((r) => window.setTimeout(r, 180));
 
       setPipelineIndex(2);
-      setRenderProgress(0.28);
+      setRenderProgress(0.3);
       setRenderLabel("Arranging storyboard frames");
-      setStoryboard(nextBoard);
-      await new Promise((r) => window.setTimeout(r, 240));
+      setStoryboard(activeBoard);
 
       if (saveRecord && canSyncConvex && onSaveDraftMeta) {
         try {
           const saved = await onSaveDraftMeta({
-            topic: nextBoard.title,
-            styleSlug: nextBoard.styleSlug,
-            voiceSlug: nextBoard.voiceSlug,
-            lengthSeconds: nextBoard.totalDurationSec,
+            topic: activeBoard.title,
+            styleSlug: activeBoard.styleSlug,
+            voiceSlug: activeBoard.voiceSlug,
+            lengthSeconds: activeBoard.totalDurationSec,
           });
           setSavedVideoId(saved.id);
+          if (onRecordJobSteps && latestSteps.length > 0) {
+            try {
+              await onRecordJobSteps(
+                saved.id,
+                latestSteps.map((s) => ({
+                  step: s.step,
+                  attempts: 1,
+                  log: `[${s.mode}:${s.providerId}] ${s.log}`,
+                  startedAt: s.startedAt,
+                  finishedAt: s.finishedAt,
+                }))
+              );
+            } catch {
+              // Ignore if Convex deployment has not yet pushed recordPipelineRun.
+            }
+          }
         } catch {
           setSavedVideoId(null);
           setSyncNotice(
@@ -340,15 +430,15 @@ function WorkbenchInner({
       setPipelineIndex(3);
       if (isVideoRenderSupported()) {
         const result = await renderStoryboardVideo({
-          title: nextBoard.title,
-          scenes: nextBoard.scenes,
-          styleSlug: nextBoard.styleSlug,
-          voiceSlug: nextBoard.voiceSlug,
+          title: activeBoard.title,
+          scenes: activeBoard.scenes,
+          styleSlug: activeBoard.styleSlug,
+          voiceSlug: activeBoard.voiceSlug,
           captionStyle,
           includeAmbientBed: includeAmbient,
           signal: controller.signal,
           onProgress: (ratio, stage) => {
-            setRenderProgress(0.3 + ratio * 0.68);
+            setRenderProgress(0.34 + ratio * 0.64);
             setRenderLabel(stage);
           },
         });
@@ -381,6 +471,20 @@ function WorkbenchInner({
     } finally {
       setIsGenerating(false);
     }
+  }
+
+  function handleDownloadSrt() {
+    if (!storyboard) return;
+    const text = srtContent ?? buildSrt(storyboard.scenes);
+    const blob = new Blob([text], { type: "application/x-subrip;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `${slugifyFilename(storyboard.title)}.srt`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 500);
   }
 
   async function handleGenerate() {
@@ -788,6 +892,14 @@ function WorkbenchInner({
 
               <button
                 type="button"
+                className="cp-btn-ghost"
+                onClick={handleDownloadSrt}
+              >
+                Download .srt
+              </button>
+
+              <button
+                type="button"
                 className="cp-btn"
                 onClick={handleApprove}
                 disabled={approved || approving}
@@ -861,6 +973,71 @@ function WorkbenchInner({
         </section>
       )}
 
+      {/* Phase 2: Provider Run Log, Cost Measurement & Email Preview */}
+      {jobSteps.length > 0 && costBreakdown && (
+        <section className="cp-wb-phase2-grid">
+          <article className="cp-wb-panel">
+            <div className="cp-wb-panel-head">
+              <div>
+                <span className="cp-studio-label">Phase 2 · Pipeline run log</span>
+                <h2>Providers & steps</h2>
+              </div>
+              <span className="cp-wb-status-tag" data-status="approved">
+                {providerList.every((p) => p.mode === "mock") ? "Free mock mode" : "Hybrid mode"}
+              </span>
+            </div>
+            <div className="cp-wb-job-list">
+              {jobSteps.map((entry) => (
+                <div key={entry.step} className="cp-wb-job-row">
+                  <div>
+                    <strong>{entry.step}</strong>
+                    <span>{entry.log}</span>
+                  </div>
+                  <span className="cp-tabular cp-wb-job-meta">
+                    {entry.mode} · {entry.durationMs}ms
+                  </span>
+                </div>
+              ))}
+            </div>
+          </article>
+
+          <article className="cp-wb-panel">
+            <div className="cp-wb-panel-head">
+              <div>
+                <span className="cp-studio-label">Cost calibration</span>
+                <h2>Unit economics</h2>
+              </div>
+            </div>
+            <div className="cp-wb-cost-rows">
+              <div>
+                <span>Actual cost (this free run)</span>
+                <strong className="cp-tabular">${costBreakdown.totalUsd.toFixed(4)}</strong>
+              </div>
+              <div>
+                <span>Projected live API cost</span>
+                <strong className="cp-tabular">${costBreakdown.projectedLiveTotalUsd.toFixed(4)}</strong>
+              </div>
+              <div>
+                <span>Credits allocated</span>
+                <strong className="cp-tabular">{costBreakdown.creditsCharged}</strong>
+              </div>
+              <div>
+                <span>Est. live cost per credit</span>
+                <strong className="cp-tabular">${costBreakdown.revenueHintPerCreditUsd.toFixed(4)}</strong>
+              </div>
+            </div>
+
+            {emailPreview && (
+              <div className="cp-wb-email-preview">
+                <span className="cp-studio-label">Phase 3 approval email preview (not sent)</span>
+                <strong>{emailPreview.subject}</strong>
+                <p>{emailPreview.summary}</p>
+              </div>
+            )}
+          </article>
+        </section>
+      )}
+
       {/* Saved Draft History */}
       {canSyncConvex && (
         <section className="cp-wb-panel">
@@ -882,6 +1059,7 @@ function WorkbenchInner({
 function LiveStudioWorkbench({ profile }: { profile: StudioProfile }) {
   const createFreeDraft = useMutation(createFreeDraftRef);
   const approveDraft = useMutation(approveDraftRef);
+  const recordPipelineRun = useMutation(recordPipelineRunRef);
 
   return (
     <WorkbenchInner
@@ -893,6 +1071,9 @@ function LiveStudioWorkbench({ profile }: { profile: StudioProfile }) {
       }}
       onApproveDraftMeta={async (videoId) => {
         await approveDraft({ videoId });
+      }}
+      onRecordJobSteps={async (videoId, steps) => {
+        await recordPipelineRun({ videoId, steps });
       }}
     />
   );

@@ -153,3 +153,80 @@ export const approveDraft = mutationGeneric({
     return { ok: true };
   },
 });
+
+export const recordPipelineRun = mutationGeneric({
+  args: {
+    videoId: v.id("videos"),
+    steps: v.array(
+      v.object({
+        step: v.string(),
+        attempts: v.number(),
+        log: v.string(),
+        startedAt: v.number(),
+        finishedAt: v.optional(v.number()),
+      })
+    ),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) {
+      throw new ConvexError("Sign in to log pipeline steps.");
+    }
+
+    const row = (await ctx.db.get(args.videoId)) as {
+      _id: typeof args.videoId;
+      userId: typeof userId;
+    } | null;
+
+    if (!row || row.userId !== userId) {
+      throw new ConvexError("Draft not found.");
+    }
+
+    const safeSteps = args.steps.slice(0, 10);
+    for (const s of safeSteps) {
+      await ctx.db.insert("jobs", {
+        videoId: row._id,
+        step: s.step.trim().slice(0, 40),
+        attempts: Math.max(1, Math.min(20, Math.floor(s.attempts))),
+        log: s.log.trim().slice(0, 500),
+        startedAt: s.startedAt,
+        finishedAt: s.finishedAt,
+      });
+    }
+
+    return { ok: true, count: safeSteps.length };
+  },
+});
+
+export const getVideoJobs = queryGeneric({
+  args: {
+    videoId: v.id("videos"),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) return [];
+
+    const row = (await ctx.db.get(args.videoId)) as {
+      _id: typeof args.videoId;
+      userId: typeof userId;
+    } | null;
+    if (!row || row.userId !== userId) return [];
+
+    const jobs = await ctx.db
+      .query("jobs")
+      .withIndex("by_video", (q) => q.eq("videoId", args.videoId))
+      .collect();
+
+    return jobs
+      .sort((a, b) => (a.startedAt ?? 0) - (b.startedAt ?? 0))
+      .map((j) => ({
+        id: j._id,
+        step: j.step,
+        attempts: j.attempts,
+        log: j.log,
+        startedAt: j.startedAt,
+        finishedAt: j.finishedAt,
+      }));
+  },
+});
+

@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuthActions } from "@convex-dev/auth/react";
-import { useQuery } from "convex/react";
+import { useConvexAuth, useQuery } from "convex/react";
 import { makeFunctionReference } from "convex/server";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -77,6 +77,11 @@ function StudioHomeView({
               <span>clipply</span>
             </Link>
             <div className="cp-nav-actions">
+              {user?.role === "admin" && (
+                <Link className="cp-nav-signin" href="/admin">
+                  Admin
+                </Link>
+              )}
               <Link className="cp-nav-signin" href="/onboarding">
                 {profile ? "Edit setup" : "Onboarding"}
               </Link>
@@ -214,17 +219,22 @@ function StudioHomeView({
 function LiveStudioHome() {
   const router = useRouter();
   const { signOut } = useAuthActions();
-  const user = useQuery(currentUserRef, {});
-  const shouldFetchProfile = Boolean(user && user.hasProfile);
+  const { isAuthenticated, isLoading } = useConvexAuth();
+  const user = useQuery(currentUserRef, isAuthenticated ? {} : "skip");
+  const shouldFetchProfile = Boolean(isAuthenticated && user && user.hasProfile);
   const profile = useQuery(getMyProfileRef, shouldFetchProfile ? {} : "skip");
 
   useEffect(() => {
-    if (user && !user.hasProfile) {
+    if (!isLoading && !isAuthenticated) {
+      router.replace("/login");
+    } else if (user && !user.hasProfile) {
       router.replace("/onboarding");
     }
-  }, [user, router]);
+  }, [isLoading, isAuthenticated, user, router]);
 
   const loading =
+    isLoading ||
+    !isAuthenticated ||
     user === undefined ||
     (shouldFetchProfile && profile === undefined) ||
     Boolean(user && !user.hasProfile);

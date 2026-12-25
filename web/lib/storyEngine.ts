@@ -231,7 +231,10 @@ export function computeSceneTimings(
   const base = clampedTotal / count;
   return Array.from({ length: count }, (_, idx) => {
     const startSec = Number((idx * base).toFixed(2));
-    const durationSec = Number(base.toFixed(2));
+    const durationSec =
+      idx === count - 1
+        ? Number((clampedTotal - startSec).toFixed(2))
+        : Number(base.toFixed(2));
     return { startSec, durationSec };
   });
 }

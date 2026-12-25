@@ -2,8 +2,8 @@
 
 Read this file first, every session. Update it at the end of every slice. Both Claude and Google AI Studio work from the same repo, so this file is how each knows what the other did.
 
-Last updated: 23 Dec 2026, by Google AI Studio
-Current phase: Phase 1–2 bridge (deeper 6-step onboarding, real browser voice preview, and working free-tool Studio Workbench built)
+Last updated: 25 Dec 2026, by Google AI Studio
+Current phase: Phase 2 (Video engine foundation with mock provider adapters, server pipeline API, SRT/VTT subtitles, and unit cost tracking) built
 
 ## Where we are
 
@@ -97,16 +97,17 @@ The product spec, brand and design skills are written and in this repo. The land
 ### Phase 1: Foundation (in progress)
 - [x] Slice 2: Convex setup, auth (email and Google), session cookies, login rate limiting
 - [x] Slice 3: onboarding questionnaire (niche, audience, tone, length, frequency), style picker, voice picker with preview
-- [ ] Slice 4: admin shell (role plus email allow-list plus Google sign-in, server-side checks), dev tier, mock mode flag for all providers
+- [x] Slice 4: admin shell (`/admin`, role plus `ADMIN_EMAILS` allow-list plus verified Google sign-in, server-side checks, dev tier switching, credit grants, catalog seeding, and provider mode status)
 - [x] Pages: `/signup`, `/login`, `/privacy`, `/terms`
 - [x] Error boundary and skeleton loaders
 
 ### Phase 2: Video engine
-- [ ] Provider adapters: script, voice, images, render, email, each with a mock
-- [ ] Worker service and job queue
-- [ ] Script, voice, images, zoom motion, subtitles, music, SFX, final MP4
-- [ ] Credit cost calculator shown before generating
-- [ ] Measure real cost per video, record it in docs/REGISTER.md
+- [x] Provider adapters: script, voice, images, render, email, each with a free working mock (`web/lib/providers/*`)
+- [x] Server pipeline route and job step logger (`POST /api/pipeline/run`, `GET /api/pipeline/status`, Convex `recordPipelineRun` / `getVideoJobs`)
+- [x] Subtitle generator (`.srt` / `.vtt` downloads via `web/lib/subtitles.ts`) and browser Canvas/Web Audio draft render
+- [x] Credit cost calculator and unit-economics breakdown shown inside Studio (`web/lib/providers/costModel.ts`)
+- [ ] Connect live paid provider adapters and dedicated FFmpeg worker service for server-muxed MP4 narration
+- [ ] Measure real live API cost per video and update `docs/REGISTER.md` (`R-003`)
 
 ### Phase 3: The loop
 - [ ] Preview email with signed one-time Approve button
