@@ -2,13 +2,15 @@ import type { StudioProfile } from "@/lib/onboarding";
 import type { Storyboard, StoryboardScene } from "@/lib/storyEngine";
 
 export type ProviderStage = "script" | "voice" | "images" | "render" | "email";
-export type ProviderMode = "mock" | "live";
+export type ProviderMode = "mock" | "free" | "live";
 
 export interface StageProviderInfo {
   stage: ProviderStage;
   providerId: string;
   mode: ProviderMode;
   label: string;
+  quotaNote?: string;
+  configured?: boolean;
 }
 
 export interface PipelineJobStep {
@@ -19,6 +21,7 @@ export interface PipelineJobStep {
   finishedAt: number;
   durationMs: number;
   estimatedCostUsd: number;
+  quotaUnits?: number;
   log: string;
 }
 
@@ -37,6 +40,7 @@ export interface ScriptOutput {
   storyboard: Storyboard;
   wordCount: number;
   estimatedCostUsd: number;
+  quotaUnits?: number;
   note: string;
 }
 
@@ -47,6 +51,9 @@ export interface VoiceOutput {
   srt: string;
   vtt: string;
   estimatedCostUsd: number;
+  quotaUnits?: number;
+  audioUrl?: string;
+  sceneTimings?: { sceneId: string; startSec: number; durationSec: number }[];
   note: string;
 }
 
@@ -54,6 +61,7 @@ export interface ImageOutput {
   scenes: StoryboardScene[];
   assetCount: number;
   estimatedCostUsd: number;
+  quotaUnits?: number;
   note: string;
 }
 
@@ -67,6 +75,9 @@ export interface RenderManifest {
   sceneCount: number;
   format: "browser-webm" | "server-mp4";
   estimatedCostUsd: number;
+  quotaUnits?: number;
+  outputRef?: string;
+  narrationMuxed: boolean;
   note: string;
 }
 
@@ -76,6 +87,8 @@ export interface ApprovalEmailPreview {
   approveLabel: string;
   mode: ProviderMode;
   estimatedCostUsd: number;
+  quotaUnits?: number;
+  sent: boolean;
 }
 
 export interface PipelineCostBreakdown {
@@ -88,6 +101,7 @@ export interface PipelineCostBreakdown {
   projectedLiveTotalUsd: number;
   creditsCharged: number;
   revenueHintPerCreditUsd: number;
+  quotaUnits: Record<ProviderStage, number>;
 }
 
 export interface PipelineRunResult {

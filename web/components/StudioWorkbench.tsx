@@ -983,7 +983,7 @@ function WorkbenchInner({
                 <h2>Providers & steps</h2>
               </div>
               <span className="cp-wb-status-tag" data-status="approved">
-                {providerList.every((p) => p.mode === "mock") ? "Free mock mode" : "Hybrid mode"}
+                {providerList.every((p) => p.mode !== "live") ? "Free-first mode" : "Hybrid mode"}
               </span>
             </div>
             <div className="cp-wb-job-list">

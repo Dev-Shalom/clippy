@@ -23,6 +23,7 @@ export function estimateVideoUnitCostUsd(params: {
   styleSlug: string;
   voiceSlug: string;
   modes?: Partial<Record<"script" | "voice" | "images" | "render" | "email", ProviderMode>>;
+  quotaUnits?: Partial<Record<"script" | "voice" | "images" | "render" | "email", number>>;
 }): PipelineCostBreakdown {
   const style = getStyleBySlug(params.styleSlug);
   const voice = getVoiceBySlug(params.voiceSlug);
@@ -67,5 +68,12 @@ export function estimateVideoUnitCostUsd(params: {
     revenueHintPerCreditUsd: round4(
       projectedLiveTotalUsd / Math.max(1, creditEstimate.totalCredits)
     ),
+    quotaUnits: {
+      script: params.quotaUnits?.script ?? 0,
+      voice: params.quotaUnits?.voice ?? 0,
+      images: params.quotaUnits?.images ?? 0,
+      render: params.quotaUnits?.render ?? 0,
+      email: params.quotaUnits?.email ?? 0,
+    },
   };
 }

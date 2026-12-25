@@ -12,6 +12,10 @@ export interface StoryboardScene {
   cameraMotion: CameraMotion;
   durationSec: number;
   startSec: number;
+  imageSource?: string;
+  imageLicence?: string;
+  imageAttribution?: string;
+  imageQuery?: string;
 }
 
 export interface Storyboard {

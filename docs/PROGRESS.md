@@ -2,12 +2,14 @@
 
 Read this file first, every session. Update it at the end of every slice. Both Claude and Google AI Studio work from the same repo, so this file is how each knows what the other did.
 
-Last updated: 25 Dec 2026, by Google AI Studio
-Current phase: Phase 2 (Video engine foundation with mock provider adapters, server pipeline API, SRT/VTT subtitles, and unit cost tracking) built
+Last updated: 25 Dec 2026, free-first P0 branch
+Current phase: Phase 2 video engine built; free-first P0 wiring on branch `free-first-p0` (not merged)
 
 ## Where we are
 
-The product spec, brand and design skills are written and in this repo. The landing page and Hero v4 are built in `web/` with custom generated reference artwork under `web/public/images/`. A root workspace `package.json` is wired so the app boots on port 3000 in AI Studio. There is no auth, database, onboarding, admin or video engine yet.
+Auth (Google + password via Convex), onboarding, Studio workbench, admin shell and the Phase 2 video engine are built. The pipeline runs free-first: local template scripts, browser speech, local artwork library, browser Canvas export and email preview need no keys and call no paid APIs.
+
+Free-first P0 (branch `free-first-p0`): provider mode is now `mock | free | live` with per-stage env switches (`PROVIDER_SCRIPT=template|gemini`, `PROVIDER_VOICE=browser|kokoro`, `PROVIDER_IMAGES=library|pixabay`, `PROVIDER_RENDER=browser`, `PROVIDER_EMAIL=preview|resend`). Optional free adapters (Gemini Flash-Lite script, Pixabay images, Resend-ready email, Kokoro worker voice) fall back to the local free implementation when a key is missing or quota is hit, and log the fallback. Browser export length now matches the chosen storyboard length (540x960, WebM or MP4 where supported; narration is not muxed into the file yet). Credits are checked and deducted in `createFreeDraft` (dev tier bypasses). `.env.example` lists names only; real keys go in Vercel/Convex env, never the repo.
 
 ## Repo layout
 

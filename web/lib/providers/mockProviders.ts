@@ -116,7 +116,8 @@ export const mockRenderProvider: RenderProvider = {
       sceneCount: storyboard.scenes.length,
       format: "browser-webm",
       estimatedCostUsd: 0,
-      note: "Manifest ready for in-browser 9:16 MediaRecorder render.",
+      narrationMuxed: false,
+      note: "Manifest ready for in-browser 540x960 MediaRecorder export (WebM, or MP4 where the browser supports it). Export length matches the storyboard; narration is not muxed into the file yet, ambient bed only.",
     };
   },
 };
@@ -137,6 +138,7 @@ export const mockEmailProvider: EmailProvider = {
       approveLabel: "Approve & queue upload",
       mode: "mock",
       estimatedCostUsd: 0,
+      sent: false,
     };
   },
 };

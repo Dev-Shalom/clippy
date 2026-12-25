@@ -5,9 +5,8 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   const providers = getProviderStatusList();
-  const mockCount = providers.filter((p) => p.mode === "mock").length;
-  return NextResponse.json({
-    mode: mockCount === providers.length ? "mock" : "hybrid",
-    providers,
-  });
+  const modes = new Set(providers.map((p) => p.mode));
+  const mode =
+    modes.size === 1 ? providers[0].mode : modes.has("live") ? "hybrid" : "free";
+  return NextResponse.json({ mode, providers });
 }

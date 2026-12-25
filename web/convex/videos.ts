@@ -52,7 +52,10 @@ export const createFreeDraft = mutationGeneric({
       throw new ConvexError("Sign in to save a draft video.");
     }
 
-    const user = (await ctx.db.get(userId)) as { suspended?: boolean } | null;
+    const user = (await ctx.db.get(userId)) as {
+      suspended?: boolean;
+      tier?: "free" | "paid" | "dev";
+    } | null;
     if (!user || user.suspended) {
       throw new ConvexError("This account cannot create drafts.");
     }
@@ -104,6 +107,26 @@ export const createFreeDraft = mutationGeneric({
       premiumVoice: voice.premium,
     });
 
+    // Enforce credits so free-tier provider quotas stay protected.
+    // Dev tier bypasses; everyone else needs balance >= cost, deducted
+    // atomically in this mutation with a ledger row.
+    const isDev = user.tier === "dev";
+    if (!isDev) {
+      const ledgerRows = await ctx.db
+        .query("creditLedger")
+        .withIndex("by_user", (q) => q.eq("userId", userId))
+        .collect();
+      const balance = ledgerRows.reduce(
+        (sum, row) => sum + (typeof row.delta === "number" ? row.delta : 0),
+        0
+      );
+      if (balance < estimate.totalCredits) {
+        throw new ConvexError(
+          `Not enough credits: this draft costs ${estimate.totalCredits}, you have ${Math.max(0, balance)}.`
+        );
+      }
+    }
+
     const now = Date.now();
     const videoId = await ctx.db.insert("videos", {
       userId,
@@ -116,6 +139,16 @@ export const createFreeDraft = mutationGeneric({
       createdAt: now,
       updatedAt: now,
     });
+
+    if (!isDev) {
+      await ctx.db.insert("creditLedger", {
+        userId,
+        delta: -estimate.totalCredits,
+        reason: "draft_created",
+        videoId,
+        createdAt: now,
+      });
+    }
 
     return {
       id: videoId,

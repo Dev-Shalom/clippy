@@ -286,11 +286,17 @@ export async function renderStoryboardVideo(
     throw new Error("Render cancelled.");
   }
 
-  // Keep in-browser preview export crisp and quick (2.6s-3.2s per scene, capped around 16s).
-  const perSceneMs = Math.round(
-    Math.min(3200, Math.max(2400, 15000 / Math.max(1, scenes.length)))
+  // Honest export length: each scene plays for its storyboard duration,
+  // so a 60s choice exports about 60s (rendering takes that long in-tab).
+  const sceneDurationsMs = scenes.map((scene) =>
+    Math.max(1000, Math.round((scene.durationSec || 5) * 1000))
   );
-  const totalMs = perSceneMs * scenes.length;
+  const sceneStartMs: number[] = [];
+  let totalMs = 0;
+  for (const duration of sceneDurationsMs) {
+    sceneStartMs.push(totalMs);
+    totalMs += duration;
+  }
   const crossfadeMs = 420;
 
   const canvas = document.createElement("canvas");
@@ -405,12 +411,15 @@ export async function renderStoryboardVideo(
       if (settled) return;
       const elapsed = Math.min(totalMs, now - startTime);
       const overall = elapsed / totalMs;
-      const sceneIndex = Math.min(
-        scenes.length - 1,
-        Math.floor(elapsed / perSceneMs)
-      );
-      const sceneElapsed = elapsed - sceneIndex * perSceneMs;
-      const sceneProgress = Math.min(1, sceneElapsed / perSceneMs);
+      let sceneIndex = scenes.length - 1;
+      for (let i = 0; i < scenes.length; i++) {
+        if (elapsed < sceneStartMs[i] + sceneDurationsMs[i]) {
+          sceneIndex = i;
+          break;
+        }
+      }
+      const sceneElapsed = elapsed - sceneStartMs[sceneIndex];
+      const sceneProgress = Math.min(1, sceneElapsed / sceneDurationsMs[sceneIndex]);
       const scene = scenes[sceneIndex];
 
       // Background fill
