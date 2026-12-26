@@ -434,6 +434,11 @@ function AuthExperienceView({
                       </div>
                     </label>
 
+                    <p className="cp-auth-forgot">
+                      <Link href="/forgot-password" tabIndex={!isSignUp ? 0 : -1}>
+                        Forgot password?
+                      </Link>
+                    </p>
                     <button
                       type="submit"
                       className="cp-btn cp-auth-submit"

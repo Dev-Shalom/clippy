@@ -102,7 +102,7 @@ function StepPreview({ index }: { index: number }) {
         <div className="cp-deck-approve-info">
           <span className="cp-deck-approve-kicker">Ready in your inbox</span>
           <h4>The lighthouse with no logbook</h4>
-          <p>1080p MP4 with synced captions. Tap Approve in the email and Clipply posts directly to your connected channel.</p>
+          <p>540 x 960 beta export with burned-in captions. Approve first, then check YouTube visibility and disclosure settings after upload.</p>
           <span className="cp-deck-approve-pill">
             <span>Approve link valid 7 days</span>
           </span>

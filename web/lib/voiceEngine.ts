@@ -243,14 +243,20 @@ export function speakText(options: SpeakOptions): () => void {
       options.onEnd?.();
     };
 
-    utterance.onerror = () => {
+    utterance.onerror = (event) => {
       if (token !== activeToken) return;
       clearActiveTimer();
-      options.onUnavailable?.("Voice playback was interrupted by the browser.");
+      // Browsers report interrupted/canceled when a preview is stopped or replaced.
+      if (event.error !== "interrupted" && event.error !== "canceled") {
+        options.onUnavailable?.(
+          "Voice preview could not play in this browser. Try again, or check that sound is allowed for this site."
+        );
+      }
       options.onEnd?.();
     };
 
     try {
+      window.speechSynthesis.resume();
       window.speechSynthesis.speak(utterance);
       // Kickstart progress in case a browser delays firing onstart.
       if (!activeTimer) {

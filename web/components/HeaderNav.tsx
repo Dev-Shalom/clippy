@@ -52,11 +52,12 @@ export function HeaderNav() {
           </a>
 
           <div className="cp-nav-links">
-            <a href="#pipeline">Pipeline</a>
+            <a href="#sample">Sample</a>
             <a href="#how">How it works</a>
             <a href="#styles">Styles</a>
             <a href="#voices">Voices</a>
             <a href="#pricing">Pricing</a>
+            <a href="#faq">Questions</a>
           </div>
 
           <div className="cp-nav-actions">

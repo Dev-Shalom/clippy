@@ -29,7 +29,7 @@ export default function TermsPage() {
 
       <main className="cp-wrap cp-legal-main">
         <article className="cp-legal-article">
-          <span className="cp-legal-kicker">Last updated: December 2026</span>
+          <span className="cp-legal-kicker">Effective: 26 December 2026 · Beta terms</span>
           <h1>Terms of Service</h1>
           <p className="cp-legal-lead">
             These terms cover your Clipply account, credit balance, generated videos, and
@@ -37,8 +37,9 @@ export default function TermsPage() {
           </p>
 
           <div className="cp-legal-note">
-            Draft notice: Confirm video ownership wording and refund rules with legal
-            counsel before public launch.
+            Clipply is in beta. Paid plans are not open yet and no card is taken for
+            the free beta. A public support email will be published before public
+            launch. Until then, use the <Link href="/support">support page</Link>.
           </div>
 
           <section>
@@ -53,36 +54,55 @@ export default function TermsPage() {
           <section>
             <h2>2. Credits and billing</h2>
             <p>
-              Videos are billed in credits based on length, visual style, and voice tier.
-              The server calculates and displays the exact credit cost before rendering
-              starts. When your credit balance reaches zero, new renders pause until you
-              renew or add credits.
+              Videos use credits based on length, visual style and voice, rounded up
+              to whole credits and shown before rendering starts. New beta accounts
+              receive 9 credits for short videos up to 30 seconds. Paid Creator and
+              Studio plans are not open yet. Because no paid plan is sold in beta,
+              there are no beta subscription refunds. If paid plans open, price,
+              renewal, credit expiry and refund terms will be shown before purchase.
             </p>
           </section>
 
           <section>
             <h2>3. Approval before publishing</h2>
             <p>
-              Every finished render sends an email preview containing a single-use Approve
-              link valid for 7 days. Clipply uploads a video to your connected YouTube
-              channel only after you confirm that approval.
+              Clipply should upload to your connected YouTube channel only after your
+              explicit approval. When email sending is enabled, approval links are
+              single-use and valid for 7 days. After upload, you are responsible for
+              checking visibility, title, description, made-for-kids status and any
+              altered-content disclosure YouTube requires.
             </p>
           </section>
 
           <section>
             <h2>4. Content ownership and platform rules</h2>
             <p>
-              You are responsible for reviewing every video before approval to ensure it
-              follows YouTube Terms of Service, copyright rules, and community guidelines.
-              Do not use Clipply to impersonate others or distribute harmful material.
+              You keep the videos generated for your channel, subject to the rights in
+              any third-party images, voices or other material used. You are responsible
+              for reviewing every video before approval for facts, copyright, YouTube
+              Terms of Service and community guidelines. Do not use Clipply to
+              impersonate others, mislead viewers or distribute harmful material.
             </p>
           </section>
 
           <section>
-            <h2>5. Service availability</h2>
+            <h2>5. Beta export and providers</h2>
             <p>
-              Clipply is currently in staged development. Features, pricing, and third-party
-              video or voice providers may change before general availability.
+              Beta export is 540 x 960 vertical video, WebM or MP4 where your browser
+              supports it, with captions burned in, no Clipply watermark and an ambient
+              bed in the file. Narration is not muxed into the beta export yet. Default
+              beta providers are built-in templates, the built-in image library, browser
+              voice preview and browser rendering. Optional adapters may use Gemini,
+              Pixabay, a Kokoro voice worker or Resend when configured.
+            </p>
+          </section>
+
+          <section>
+            <h2>6. Service availability</h2>
+            <p>
+              Beta features, credit amounts and providers may change. We will not charge
+              a paid plan that was not clearly shown and confirmed by you. Keep your own
+              copy of important exports and project text.
             </p>
           </section>
         </article>
@@ -94,6 +114,8 @@ export default function TermsPage() {
             clipply
           </Link>
           <div className="cp-footer-links">
+            <Link href="/#about">About</Link>
+            <Link href="/support">Support</Link>
             <Link href="/privacy">Privacy</Link>
             <Link href="/terms">Terms</Link>
           </div>

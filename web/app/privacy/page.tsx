@@ -29,7 +29,7 @@ export default function PrivacyPage() {
 
       <main className="cp-wrap cp-legal-main">
         <article className="cp-legal-article">
-          <span className="cp-legal-kicker">Last updated: December 2026</span>
+          <span className="cp-legal-kicker">Effective: 26 December 2026 · Beta policy</span>
           <h1>Privacy Policy</h1>
           <p className="cp-legal-lead">
             This policy explains in plain language what information Clipply collects, why
@@ -37,8 +37,9 @@ export default function PrivacyPage() {
           </p>
 
           <div className="cp-legal-note">
-            Draft notice: Review with legal counsel before public launch and before
-            submitting the Google API compliance audit.
+            Clipply is in beta. A public support email will be published before public
+            launch. Until then, use the <Link href="/support">support page</Link> for
+            account and privacy questions. Never send passwords or one-time codes.
           </div>
 
           <section>
@@ -88,11 +89,27 @@ export default function PrivacyPage() {
           </section>
 
           <section>
-            <h2>5. Data retention and deletion</h2>
+            <h2>5. Providers that may process data</h2>
             <p>
+              Default beta mode uses built-in templates, the built-in image library,
+              your browser voice and browser rendering. When optional free adapters are
+              configured, script text may be sent to Gemini, image searches to Pixabay,
+              narration text to a Kokoro voice worker, and approval email details to
+              Resend. Google and YouTube process data when you connect a channel.
+              Hosting and database providers process account and project metadata needed
+              to run Clipply. We do not sell personal data.
+            </p>
+          </section>
+
+          <section>
+            <h2>6. Data retention and deletion</h2>
+            <p>
+              Account, credit ledger and project metadata are kept while your account is
+              active and as needed for security, abuse prevention and legal records.
+              Beta export files are created in your browser, so keep your own copy.
               You can request export or deletion of your account and stored project
-              metadata by contacting support before public launch or via your account
-              settings once enabled.
+              metadata through support. Revoking Google access stops future YouTube
+              uploads through Clipply.
             </p>
           </section>
         </article>
@@ -104,6 +121,8 @@ export default function PrivacyPage() {
             clipply
           </Link>
           <div className="cp-footer-links">
+            <Link href="/#about">About</Link>
+            <Link href="/support">Support</Link>
             <Link href="/privacy">Privacy</Link>
             <Link href="/terms">Terms</Link>
           </div>

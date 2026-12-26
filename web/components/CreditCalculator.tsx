@@ -18,8 +18,8 @@ const STYLE_RATES = [
 ] as const;
 
 const VOICE_TIERS = [
-  { id: "standard", label: "Standard voice", surcharge: 0 },
-  { id: "premium", label: "Premium voice", surcharge: 2 },
+  { id: "standard", label: "Included voice", surcharge: 0 },
+  { id: "premium", label: "Extra-credit voice", surcharge: 2 },
 ] as const;
 
 export function CreditCalculator() {
@@ -181,7 +181,11 @@ export function CreditCalculator() {
         </div>
 
         <p className="cp-calc-note">
-          Locked on the server before rendering starts. Dollar prices are announced at launch.
+          Rounded up to whole credits and shown before rendering starts.{" "}
+          {totalCredits > 9
+            ? "This costs more than the 9-credit free beta grant."
+            : "This fits inside the 9-credit free beta grant."}{" "}
+          Paid plan prices are not open yet.
         </p>
       </div>
     </div>

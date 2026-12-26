@@ -13,7 +13,7 @@ const VOICES = [
     id: "calm",
     name: "Calm narrator",
     tone: "Measured, low register",
-    tier: "Standard",
+    tier: "Included in beta",
     duration: "00:08",
     bars: [22, 46, 30, 62, 44, 70, 38, 52, 26, 60, 48, 34, 58, 28, 42, 24],
   },
@@ -21,7 +21,7 @@ const VOICES = [
     id: "mystery",
     name: "Late-night storyteller",
     tone: "Slow pauses, dry warmth",
-    tier: "Standard",
+    tier: "Included in beta",
     duration: "00:09",
     bars: [18, 32, 24, 54, 76, 42, 20, 64, 80, 36, 26, 58, 44, 22, 34, 18],
   },
@@ -29,7 +29,7 @@ const VOICES = [
     id: "crisp",
     name: "Crisp explainer",
     tone: "Even pace, bright edges",
-    tier: "Premium",
+    tier: "Extra credits",
     duration: "00:07",
     bars: [36, 68, 52, 82, 60, 74, 48, 86, 64, 58, 72, 46, 78, 54, 62, 40],
   },
@@ -37,7 +37,7 @@ const VOICES = [
     id: "warm",
     name: "Warm guide",
     tone: "Conversational, friendly",
-    tier: "Premium",
+    tier: "Extra credits",
     duration: "00:08",
     bars: [28, 52, 44, 66, 54, 40, 72, 60, 48, 78, 50, 36, 62, 44, 38, 26],
   },
@@ -140,7 +140,7 @@ export function VoicesSection() {
               </div>
 
               <div className="cp-voice-meta">
-                <span>{voice.tier} voice</span>
+                <span>{voice.tier}</span>
                 <span className="cp-tabular">
                   {isPlaying ? "Speaking preview" : voice.duration}
                 </span>
@@ -150,6 +150,10 @@ export function VoicesSection() {
         })}
       </div>
 
+      <p className="cp-voice-note">
+        Preview uses your browser voice, so it sounds different on each device.
+        English preview lines only in beta.
+      </p>
       {speechNotice && (
         <p className="cp-voice-note" role="status">
           {speechNotice}

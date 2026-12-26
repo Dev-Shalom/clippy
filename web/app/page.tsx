@@ -5,48 +5,73 @@ import { HeaderNav } from "@/components/HeaderNav";
 import { HeroStage } from "@/components/HeroStage";
 import { HowItWorksDeck } from "@/components/HowItWorksDeck";
 import { PipelineStrip } from "@/components/PipelineStrip";
+import { SampleDemo } from "@/components/SampleDemo";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { StyleShowcase } from "@/components/StyleShowcase";
 import { VoicesSection } from "@/components/VoicesSection";
 
 const plans = [
   {
-    name: "Free trial",
-    desc: "A small credit grant for short videos so you can test the full workflow from topic to YouTube preview.",
-    meta: "Short videos only",
+    name: "Free beta",
+    price: "$0",
+    credits: "9 credits included",
+    desc: "Test the workflow with short stories up to 30 seconds. That covers a few short renders depending on style and voice.",
+    meta: "540 x 960 export · No watermark",
+    cta: "Start free beta",
+    href: "/signup",
   },
   {
     name: "Creator",
-    desc: "Monthly credits tuned for a steady publishing schedule on one YouTube channel.",
+    price: "Beta pricing soon",
+    credits: "Monthly credits to be announced",
+    desc: "For a steady publishing schedule on one YouTube channel. Paid plans are not open yet, so no card is taken in beta.",
     meta: "Cost shown before confirming",
+    cta: "Join the beta first",
+    href: "/signup",
   },
   {
     name: "Studio",
-    desc: "More monthly credits and access to longer storytelling formats up to 3 minutes.",
-    meta: "Up to 3 min videos",
+    price: "Beta pricing soon",
+    credits: "Higher monthly credits to be announced",
+    desc: "For longer storytelling formats from 15 seconds to 3 minutes when paid plans open.",
+    meta: "15 seconds to 3 minutes",
+    cta: "Join the beta first",
+    href: "/signup",
   },
 ];
 
 const faq = [
   {
+    q: "Is Clipply free right now?",
+    a: "Clipply is in free beta. New accounts get 9 credits for short videos up to 30 seconds. Paid Creator and Studio prices are not open yet, and no card is taken in beta.",
+  },
+  {
+    q: "What do I get when I export?",
+    a: "Beta export is a 540 x 960 vertical file, WebM or MP4 where your browser supports it, with captions burned in and no Clipply watermark. The ambient bed is in the file. Narration plays live in the studio and is not muxed into the export yet.",
+  },
+  {
     q: "What access does Clipply get to my channel?",
-    a: "You connect through Google OAuth with upload permission. Clipply uploads only the videos you explicitly approve.",
+    a: "You connect through Google OAuth with upload permission. Clipply should upload only videos you explicitly approve. You can revoke access in your Google account security settings.",
   },
   {
     q: "Who owns the finished videos?",
-    a: "You keep the videos generated for your channel, including the narration, captions and final MP4 export.",
+    a: "You keep the videos generated for your channel. You are still responsible for checking facts, rights, YouTube rules and any altered-content disclosure before publishing.",
   },
   {
     q: "What happens when my credits run out?",
-    a: "Making new videos pauses until your plan renews or you add credits. Your channel and published videos stay untouched.",
+    a: "Making new videos pauses until more credits are available. Your channel and published videos stay untouched. A 3-minute premium-voice video can cost more than the 9-credit free beta grant.",
   },
   {
     q: "Do I see the credit cost before confirming?",
-    a: "Yes. The server computes the exact cost from length, style and voice, and displays it before generation starts.",
+    a: "Yes. Cost is based on length, style and voice, rounded up to whole credits, and shown before generation starts.",
   },
   {
     q: "Can I review a video before it goes live?",
-    a: "Every finished render sends an email preview with a signed single-use Approve link. Nothing posts until you tap Approve.",
+    a: "Yes. Nothing should post without your explicit approval. Approval links are single-use and valid for 7 days when email sending is enabled. Check title, visibility, made-for-kids and disclosure settings in YouTube after upload.",
+  },
+  {
+    q: "Which free providers does the beta use?",
+    a: "By default: built-in templates for scripts, the built-in image library, your browser voice for preview, and browser rendering. Optional free adapters can use Gemini for scripts, Pixabay for images, a Kokoro worker for voice and Resend for email when keys are configured. If a provider is unavailable, Clipply falls back instead of charging you for a broken run.",
   },
 ];
 
@@ -81,24 +106,44 @@ export default function Home() {
           <div className="cp-wrap">
             <div className="cp-hero-grid">
               <div className="cp-hero-copy">
+                <span className="cp-beta-badge">Free beta · No card required</span>
                 <h1>Your channel, posted for you.</h1>
                 <p className="cp-lead">
-                  Pick a topic and a style. Clipply writes, voices and edits the
-                  story, then posts it to YouTube once you approve.
+                  Pick a topic and a style. Clipply drafts the story, scenes and
+                  captions, then waits for your approval before any YouTube upload.
                 </p>
                 <div className="cp-hero-actions">
                   <a className="cp-btn" href="/signup">
                     Make my first video
                     <i aria-hidden="true" />
                   </a>
+                  <a className="cp-btn cp-btn-ghost" href="#sample">
+                    Watch the sample
+                  </a>
                 </div>
                 <p className="cp-hero-fact">
-                  4 launch styles. Lengths from 15s to 3 min. No prompts to write.
+                  4 styles. 15 seconds to 3 minutes. Beta export is 540 x 960.
                 </p>
               </div>
 
               <HeroStage />
             </div>
+          </div>
+        </section>
+
+        <section id="sample" className="cp-section">
+          <div className="cp-wrap">
+            <ScrollReveal>
+              <div className="cp-section-head">
+                <h2>Watch a sample first</h2>
+                <p className="cp-section-lead">
+                  No account needed to judge the pacing and caption style.
+                </p>
+              </div>
+            </ScrollReveal>
+            <ScrollReveal delay={90}>
+              <SampleDemo />
+            </ScrollReveal>
           </div>
         </section>
 
@@ -162,8 +207,10 @@ export default function Home() {
               <div className="cp-section-head">
                 <h2>Pick a voice that fits the story</h2>
                 <p className="cp-section-lead">
-                  Press play on a voice card to inspect pacing and register. Audio
-                  previews connect to your chosen voice provider in Phase 2.
+                  Press play to hear pacing and register with your browser voice.
+                  The exact voice depends on your device. In beta, narration plays
+                  live in the studio. A Kokoro voice worker can be connected later
+                  for exported narration.
                 </p>
               </div>
             </ScrollReveal>
@@ -180,8 +227,8 @@ export default function Home() {
               <div className="cp-section-head">
                 <h2>See the cost before you render</h2>
                 <p className="cp-section-lead">
-                  Every video uses the same transparent credit formula. Adjust length,
-                  style and voice to estimate a single run.
+                  Every video uses the same transparent credit formula, rounded up
+                  to whole credits. The free beta grant is 9 credits.
                 </p>
               </div>
             </ScrollReveal>
@@ -198,8 +245,9 @@ export default function Home() {
               <div className="cp-section-head cp-section-head-center">
                 <h2>You approve every upload</h2>
                 <p className="cp-section-lead">
-                  Clipply never posts silently. Every finished video waits for your tap
-                  in a single-use approval email.
+                  Clipply never posts silently. Finished videos wait for your explicit
+                  approval. Approval links are single-use and valid for 7 days when
+                  email sending is enabled.
                 </p>
               </div>
             </ScrollReveal>
@@ -214,10 +262,10 @@ export default function Home() {
           <div className="cp-wrap">
             <ScrollReveal>
               <div className="cp-section-head">
-                <h2>Simple plans, paid in credits</h2>
+                <h2>Beta pricing, plainly stated</h2>
                 <p className="cp-section-lead">
-                  Longer videos cost more credits, and you see the number before you
-                  confirm. Prices are announced at launch.
+                  Free beta is open now. Paid plans are not open yet, so Creator and
+                  Studio show beta status instead of invented prices.
                 </p>
               </div>
             </ScrollReveal>
@@ -226,8 +274,14 @@ export default function Home() {
                 <ScrollReveal key={plan.name} delay={i * 70}>
                   <article className="cp-plan-card">
                     <h3>{plan.name}</h3>
+                    <p className="cp-plan-price">{plan.price}</p>
+                    <p className="cp-plan-credits">{plan.credits}</p>
                     <p>{plan.desc}</p>
                     <span className="cp-plan-meta">{plan.meta}</span>
+                    <a className="cp-btn cp-plan-cta" href={plan.href}>
+                      {plan.cta}
+                      <i aria-hidden="true" />
+                    </a>
                   </article>
                 </ScrollReveal>
               ))}
@@ -245,6 +299,26 @@ export default function Home() {
             </ScrollReveal>
             <ScrollReveal delay={80}>
               <FaqAccordion items={faq} />
+            </ScrollReveal>
+          </div>
+        </section>
+
+        <section id="about" className="cp-section">
+          <div className="cp-wrap">
+            <ScrollReveal>
+              <div className="cp-section-head">
+                <h2>About Clipply</h2>
+                <p className="cp-section-lead">
+                  Clipply is a beta tool for turning a topic into a short vertical
+                  story video with scenes, captions and an approval step before any
+                  YouTube upload. It is built free-first, so the beta can run on
+                  browser tools and free provider tiers before paid APIs are added.
+                </p>
+                <p className="cp-section-lead">
+                  Need help? Read <a href="/support">support</a>. A public support
+                  email will be published before public launch.
+                </p>
+              </div>
             </ScrollReveal>
           </div>
         </section>
@@ -271,6 +345,11 @@ export default function Home() {
             clipply
           </a>
           <div className="cp-footer-links">
+            <a href="#sample">Sample</a>
+            <a href="#pricing">Pricing</a>
+            <a href="#faq">Questions</a>
+            <a href="#about">About</a>
+            <a href="/support">Support</a>
             <a href="/privacy">Privacy</a>
             <a href="/terms">Terms</a>
           </div>

@@ -222,11 +222,11 @@ export function HeroStage() {
               </div>
             </div>
 
-            {/* Clean looping REC + 00:00 / 00:28 indicator */}
+            {/* Sample storyboard indicator */}
             <div className="cp-player-hud">
               <span className="cp-player-rec">
                 <span className="cp-rec-dot" aria-hidden="true" />
-                <span>REC</span>
+                <span>SAMPLE</span>
               </span>
               <span className="cp-player-clock cp-tabular">
                 {formatClock(elapsed)} / {formatClock(TOTAL_SECONDS)}

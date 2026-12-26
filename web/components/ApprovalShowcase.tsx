@@ -12,19 +12,19 @@ const COPY = [
   {
     title: "Your inbox is the gatekeeper",
     detail:
-      "Every finished MP4 arrives as a preview email with the title, caption, length and a signed single-use Approve link valid for 7 days.",
+      "When email sending is enabled, the preview email includes the title, caption, length and a signed single-use Approve link valid for 7 days.",
     status: "Waiting for your tap",
   },
   {
     title: "One tap authorizes the upload",
     detail:
-      "The token is immediately marked used so it can never be replayed. Clipply submits the video using your encrypted Google OAuth connection.",
+      "The token is marked used so it cannot be replayed. Upload uses your connected Google account only after that approval.",
     status: "Queued for YouTube Data API",
   },
   {
     title: "Live on your channel with full metadata",
     detail:
-      "Once uploaded, the YouTube video ID is saved beside your project alongside the original MP4, narration script and subtitle track.",
+      "After upload, check visibility, made-for-kids and altered-content disclosure in YouTube. Keep your export file and subtitle text with the project.",
     status: "Published to connected channel",
   },
 ] as const;
@@ -65,7 +65,7 @@ export function ApprovalShowcase() {
         <div className="cp-approval-mail-card">
           <div className="cp-mail-meta-row">
             <span>From Clipply</span>
-            <span className="cp-tabular">00:28 · 1080p</span>
+            <span className="cp-tabular">00:28 · 540 x 960 beta</span>
           </div>
           <div className="cp-mail-thumb">
             <img
@@ -115,7 +115,7 @@ export function ApprovalShowcase() {
             </div>
             <div className="cp-approval-step-row" data-reached={step >= 2 ? "true" : "false"}>
               <span className="cp-approval-step-dot" aria-hidden="true" />
-              <span className="cp-approval-step-label">Uploaded to YouTube channel</span>
+              <span className="cp-approval-step-label">Uploaded after approval</span>
               <span className="cp-approval-step-val">
                 {step === 2 ? "Live" : step === 1 ? "Uploading" : "Waiting"}
               </span>
