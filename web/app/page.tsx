@@ -71,7 +71,7 @@ const faq = [
   },
   {
     q: "Which free providers does the beta use?",
-    a: "By default: built-in templates for scripts, the built-in image library, your browser voice for preview, and browser rendering. Optional free adapters can use Gemini for scripts, Pixabay for images, a Kokoro worker for voice and Resend for email when keys are configured. If a provider is unavailable, Clipply falls back instead of charging you for a broken run.",
+    a: "Free generation runs by default: template scripts, free Openverse images matched per scene, browser voice preview, and 720 x 1280 browser rendering. Adding free keys switches on Gemini scripts, Pixabay stock images, and a Kokoro voice worker for narration inside the file. If a provider is unavailable, Clipply falls back instead of charging you for a broken run.",
   },
 ];
 
