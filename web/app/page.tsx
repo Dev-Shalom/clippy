@@ -16,7 +16,7 @@ const plans = [
     price: "$0",
     credits: "9 credits included",
     desc: "Test the workflow with short stories up to 30 seconds. That covers a few short renders depending on style and voice.",
-    meta: "540 x 960 export · No watermark",
+    meta: "720 x 1280 export · No watermark",
     cta: "Start free beta",
     href: "/signup",
   },
@@ -47,7 +47,7 @@ const faq = [
   },
   {
     q: "What do I get when I export?",
-    a: "Beta export is a 540 x 960 vertical file, WebM or MP4 where your browser supports it, with captions burned in and no Clipply watermark. The ambient bed is in the file. Narration plays live in the studio and is not muxed into the export yet.",
+    a: "Beta export is a 720 x 1280 vertical file, WebM or MP4 where your browser supports it, with captions burned in and no Clipply watermark. The ambient bed is in the file. Narration plays live in the studio and is not muxed into the export yet.",
   },
   {
     q: "What access does Clipply get to my channel?",
@@ -122,7 +122,7 @@ export default function Home() {
                   </a>
                 </div>
                 <p className="cp-hero-fact">
-                  4 styles. 15 seconds to 3 minutes. Beta export is 540 x 960.
+                  4 styles. 15 seconds to 3 minutes. Beta export is 720 x 1280.
                 </p>
               </div>
 

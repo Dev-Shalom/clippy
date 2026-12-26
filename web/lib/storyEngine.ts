@@ -274,6 +274,8 @@ export function generateStoryboard(
   // Keep preview renders snappy while reflecting requested clip structure
   const timings = computeSceneTimings(totalDurationSec, sceneCount);
 
+  const visualHints = ["wide establishing shot", "close detail", "unexpected clue", "reaction moment", "turning point", "quiet final frame"];
+  const topicWords = cleanTitle.replace(/^(why|how|what|the|three minutes before)\s+/i, "").split(/\s+/).filter((w) => w.length > 3).slice(0, 4).join(" ");
   const scenes: StoryboardScene[] = narrations.map((narration, index) => {
     const image = pool[index % pool.length];
     const label =
@@ -292,6 +294,7 @@ export function generateStoryboard(
       cameraMotion: MOTIONS[index % MOTIONS.length],
       durationSec: timings[index].durationSec,
       startSec: timings[index].startSec,
+      imageQuery: `${topicWords || profile.niche} ${visualHints[index % visualHints.length]}`.trim(),
     };
   });
 

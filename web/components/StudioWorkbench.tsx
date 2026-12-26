@@ -255,6 +255,8 @@ function WorkbenchInner({
   const ambientHandleRef = useRef<AmbientBedHandle | null>(null);
   const narratingRef = useRef(false);
 
+  const [providerStatus,setProviderStatus]=useState<StageProviderInfo[]>([]);
+  useEffect(()=>{fetch("/api/pipeline/status").then(r=>r.ok?r.json():null).then(d=>{if(d?.providers)setProviderStatus(d.providers)}).catch(()=>{})},[]);
   const [storedBetaBalance,setStoredBetaBalance]=useState<number|null>(null);
   const [claimingCredits,setClaimingCredits]=useState(false);
   useEffect(()=>{setStoredBetaBalance(loadLocalBetaBalance())},[]);
@@ -650,11 +652,12 @@ function WorkbenchInner({
 
   const currentStep = isGenerating ? 3 : storyboard ? 4 : 1;
   return (
-    <div className="cp-wb">
+    <div className="cp-wb cp-framer">
       <ol className="cp-wb-steps" aria-label="Make a video steps">
         {["Pick an idea","Choose look and voice","Make video","Download or approve"].map((label,i)=><li key={label} data-state={i+1<currentStep?"done":i+1===currentStep?"active":"idle"}><span>{i+1}</span>{label}</li>)}
       </ol>
       <p className="cp-wb-next-step">{isGenerating?"Please wait — we are making your video.":storyboard?"Next: play it, download it, or approve it.":"Next: pick an idea, check the credits, then tap Make my video."}</p>
+      {providerStatus.length>0&&<div className="cp-framer-status" aria-label="Generation status">{providerStatus.filter(p=>["script","voice","images","render"].includes(p.stage)).map(p=><span key={p.stage} data-on={p.configured?"true":"false"}><i/>{p.stage}: {p.configured?p.label.split("(")[0].trim():"free fallback"}</span>)}</div>}
       <div className="cp-wb-grid">
         {/* Left: Idea generator & draft controls */}
         <section className="cp-wb-panel">
@@ -698,66 +701,13 @@ function WorkbenchInner({
             />
           </label>
 
-          <div className="cp-wb-controls-grid">
-            <label className="cp-field">
-              <span>Look</span>
-              <select
-                className="cp-onb-select"
-                value={styleSlug}
-                onChange={(e) => setStyleSlug(e.target.value)}
-              >
-                {LAUNCH_STYLES.map((s) => (
-                  <option key={s.slug} value={s.slug}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="cp-field">
-              <span>Voice</span>
-              <select
-                className="cp-onb-select"
-                value={voiceSlug}
-                onChange={(e) => setVoiceSlug(e.target.value)}
-              >
-                {LAUNCH_VOICES.map((v) => (
-                  <option key={v.slug} value={v.slug}>
-                    {v.name}{v.premium ? " · extra credits" : ""}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="cp-field">
-              <span>Length</span>
-              <select
-                className="cp-onb-select"
-                value={lengthSeconds}
-                onChange={(e) => setLengthSeconds(Number(e.target.value))}
-              >
-                {ALLOWED_LENGTHS.map((len) => (
-                  <option key={len} value={len}>
-                    {formatLengthLabel(len)}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="cp-field">
-              <span>Captions</span>
-              <select
-                className="cp-onb-select"
-                value={captionStyle}
-                onChange={(e) => setCaptionStyle(e.target.value)}
-              >
-                {CAPTION_STYLES.map((c) => (
-                  <option key={c.label} value={c.label}>
-                    {c.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+          <div className="cp-framer-controls">
+            <div className="cp-framer-group"><span>Look</span><div className="cp-framer-styles">{LAUNCH_STYLES.map(st=><button key={st.slug} type="button" data-selected={styleSlug===st.slug} onClick={()=>setStyleSlug(st.slug)}><img src={st.previewImage} alt="" referrerPolicy="no-referrer"/><strong>{st.name}</strong><small>{st.creditMultiplier}x credits</small></button>)}</div></div>
+            <div className="cp-framer-group"><span>Voice</span><div className="cp-framer-pills">{LAUNCH_VOICES.map(v=><button key={v.slug} type="button" data-selected={voiceSlug===v.slug} onClick={()=>setVoiceSlug(v.slug)}>{v.name}{v.premium?" · extra":""}</button>)}</div></div>
+            <div className="cp-framer-row">
+              <div className="cp-framer-group"><span>Length</span><div className="cp-framer-pills">{ALLOWED_LENGTHS.map(len=><button key={len} type="button" data-selected={lengthSeconds===len} onClick={()=>setLengthSeconds(len)}>{formatLengthLabel(len)}</button>)}</div></div>
+              <div className="cp-framer-group"><span>Captions</span><div className="cp-framer-pills">{CAPTION_STYLES.map(c=><button key={c.label} type="button" data-selected={captionStyle===c.label} onClick={()=>setCaptionStyle(c.label)}>{c.label}</button>)}</div></div>
+            </div>
           </div>
 
           <div className="cp-wb-inline-row">

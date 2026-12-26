@@ -53,7 +53,7 @@ export default function SupportPage() {
           <section>
             <h2>Export questions</h2>
             <p>
-              Beta exports are 540 x 960 vertical files, WebM or MP4 where your browser
+              Beta exports are 720 x 1280 vertical files, WebM or MP4 where your browser
               supports it, with captions burned in and no Clipply watermark. Narration
               is not muxed into the export file yet. The ambient bed is included.
             </p>

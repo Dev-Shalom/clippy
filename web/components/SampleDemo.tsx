@@ -107,7 +107,7 @@ export function SampleDemo() {
         <ul className="cp-spec-list">
           <li>
             <strong>Beta export</strong>
-            <span>540 x 960 vertical, WebM or MP4 where your browser supports it</span>
+            <span>720 x 1280 vertical, WebM or MP4 where your browser supports it</span>
           </li>
           <li>
             <strong>Captions</strong>

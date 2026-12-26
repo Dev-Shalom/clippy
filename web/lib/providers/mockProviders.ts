@@ -107,8 +107,8 @@ export const mockRenderProvider: RenderProvider = {
   },
   async run(input, storyboard) {
     return {
-      width: 540,
-      height: 960,
+      width: 720,
+      height: 1280,
       fps: 24,
       targetLengthSeconds: storyboard.totalDurationSec,
       captionStyle: input.captionStyle,
@@ -117,7 +117,7 @@ export const mockRenderProvider: RenderProvider = {
       format: "browser-webm",
       estimatedCostUsd: 0,
       narrationMuxed: false,
-      note: "Manifest ready for in-browser 540x960 MediaRecorder export (WebM, or MP4 where the browser supports it). Export length matches the storyboard; narration is not muxed into the file yet, ambient bed only.",
+      note: "Manifest ready for in-browser 720x1280 MediaRecorder export (WebM, or MP4 where the browser supports it). Export length matches the storyboard; narration is not muxed into the file yet, ambient bed only.",
     };
   },
 };

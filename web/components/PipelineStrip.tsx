@@ -33,7 +33,7 @@ const STAGES = [
     label: "Frames",
     title: "Scenes framed",
     detail: "Each vertical scene follows your chosen style template, palette and framing rules consistently.",
-    output: "4 vertical frames · 540 x 960 beta · Slow push",
+    output: "4 vertical frames · 720 x 1280 beta · Slow push",
   },
   {
     id: "assembling",

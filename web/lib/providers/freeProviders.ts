@@ -320,7 +320,21 @@ export const pixabayImageProvider: ImageProvider = {
     const fallback = await libraryImageProvider.run(input, storyboard);
     const apiKey = env("PIXABAY_API_KEY");
     if (!apiKey) {
-      return { ...fallback, note: "PIXABAY_API_KEY not set, used local artwork library (free)." };
+      // No-key free path: Openverse CC images, proxied for canvas CORS.
+      try {
+        const scenes = [];
+        let found = 0;
+        for (const scene of storyboard.scenes) {
+          const q = encodeURIComponent((scene.imageQuery || input.topic).slice(0, 80));
+          const res = await fetchWithTimeout(`https://api.openverse.org/v1/images/?q=${q}&license_type=all&filter_dead=false&page_size=3`, { method: "GET", headers: { "User-Agent": "Clipply/1.0" } }, 8000);
+          const data = res.ok ? (await res.json()) as { results?: { url?: string; foreign_landing_url?: string; creator?: string; license?: string }[] } : { results: [] };
+          const hit = (data.results ?? []).find((r) => typeof r.url === "string" && r.url.startsWith("https://"));
+          if (hit?.url) { found++; scenes.push({ ...scene, imageSrc: `/api/images/proxy?url=${encodeURIComponent(hit.url)}`, imageSource: hit.foreign_landing_url ?? "https://openverse.org", imageLicence: `CC ${hit.license ?? ""}`.trim(), imageAttribution: hit.creator ? `Image by ${hit.creator} via Openverse` : "Image via Openverse" }); }
+          else scenes.push(scene);
+        }
+        if (found > 0) return { scenes, assetCount: found, estimatedCostUsd: 0, quotaUnits: 0, note: `Assigned ${found} free Openverse images matched per scene (no key needed). Add PIXABAY_API_KEY for stock photos.` };
+      } catch { /* fall through to library */ }
+      return { ...fallback, note: "No image key and Openverse unavailable, used local artwork library (free)." };
     }
     const style = getStyleBySlug(input.styleSlug);
     const query =
@@ -382,7 +396,7 @@ export const browserRenderProvider: RenderProvider = {
     stage: "render",
     providerId: "browser-canvas-recorder",
     mode: "free",
-    label: "Browser Canvas export 540x960 (free)",
+    label: "Browser Canvas export 720x1280 (free)",
     quotaNote: "Runs on the user device. WebM, or MP4 where supported. Narration not muxed yet.",
     configured: true,
   },

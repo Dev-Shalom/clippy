@@ -88,7 +88,7 @@ export default function TermsPage() {
           <section>
             <h2>5. Beta export and providers</h2>
             <p>
-              Beta export is 540 x 960 vertical video, WebM or MP4 where your browser
+              Beta export is 720 x 1280 vertical video, WebM or MP4 where your browser
               supports it, with captions burned in, no Clipply watermark and an ambient
               bed in the file. Narration is not muxed into the beta export yet. Default
               beta providers are built-in templates, the built-in image library, browser

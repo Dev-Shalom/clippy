@@ -54,9 +54,9 @@ function providerSwitch(name: string, fallback: string): string {
  * Paid ("live") adapters slot in here later without UI changes.
  */
 export function resolveProviderBundle(): ProviderBundle {
-  const script = providerSwitch("PROVIDER_SCRIPT", "template");
-  const voice = providerSwitch("PROVIDER_VOICE", "browser");
-  const images = providerSwitch("PROVIDER_IMAGES", "library");
+  const script = providerSwitch("PROVIDER_SCRIPT", "gemini");
+  const voice = providerSwitch("PROVIDER_VOICE", "kokoro");
+  const images = providerSwitch("PROVIDER_IMAGES", "pixabay");
   const render = providerSwitch("PROVIDER_RENDER", "browser");
   const email = providerSwitch("PROVIDER_EMAIL", "preview");
   return {

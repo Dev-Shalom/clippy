@@ -24,9 +24,9 @@ export interface RenderOptions {
   signal?: AbortSignal;
 }
 
-const WIDTH = 540;
-const HEIGHT = 960;
-const FPS = 24;
+const WIDTH = 720;
+const HEIGHT = 1280;
+const FPS = 30;
 
 function pickSupportedMimeType(): { mimeType: string; extension: string } | null {
   if (typeof MediaRecorder === "undefined") return null;
@@ -181,7 +181,7 @@ function drawCaption(
   const isBoldCentered = captionStyle === "Bold centered";
   const isWordHighlight = captionStyle === "Word highlight";
 
-  const fontSize = isBoldCentered ? 31 : 24;
+  const fontSize = isBoldCentered ? 44 : 34;
   ctx.font = `600 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
   ctx.textBaseline = "middle";
 
@@ -281,7 +281,10 @@ export async function renderStoryboardVideo(
   onProgress?.(0.05, "Loading artwork");
 
   const images = await Promise.all(
-    scenes.map((scene) => loadImage(scene.imageSrc))
+    scenes.map(async (scene) => {
+      try { return await loadImage(scene.imageSrc); }
+      catch { return loadImage(style.previewImage); }
+    })
   );
 
   if (signal?.aborted) {
@@ -354,7 +357,7 @@ export async function renderStoryboardVideo(
   const chunks: BlobPart[] = [];
   const recorder = new MediaRecorder(canvasStream, {
     mimeType: picked.mimeType,
-    videoBitsPerSecond: 1_800_000,
+    videoBitsPerSecond: 3_200_000,
   });
 
   recorder.ondataavailable = (event) => {
@@ -465,17 +468,10 @@ export async function renderStoryboardVideo(
       }
 
       // Subtle atmospheric scrim for crisp legibility
-      const topGrad = ctx.createLinearGradient(0, 0, 0, 220);
-      topGrad.addColorStop(0, "rgba(0, 0, 0, 0.56)");
-      topGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
-      ctx.fillStyle = topGrad;
-      ctx.fillRect(0, 0, WIDTH, 220);
-
-      const bottomGrad = ctx.createLinearGradient(0, HEIGHT * 0.45, 0, HEIGHT);
-      bottomGrad.addColorStop(0, "rgba(0, 0, 0, 0)");
-      bottomGrad.addColorStop(1, "rgba(0, 0, 0, 0.72)");
-      ctx.fillStyle = bottomGrad;
-      ctx.fillRect(0, HEIGHT * 0.45, WIDTH, HEIGHT * 0.55);
+      ctx.fillStyle = "rgba(0, 0, 0, 0.38)";
+      ctx.fillRect(0, 0, WIDTH, 190);
+      ctx.fillStyle = "rgba(0, 0, 0, 0.34)";
+      ctx.fillRect(0, HEIGHT * 0.62, WIDTH, HEIGHT * 0.38);
 
       // Quiet top metadata pill
       ctx.save();

@@ -65,7 +65,7 @@ export function ApprovalShowcase() {
         <div className="cp-approval-mail-card">
           <div className="cp-mail-meta-row">
             <span>From Clipply</span>
-            <span className="cp-tabular">00:28 · 540 x 960 beta</span>
+            <span className="cp-tabular">00:28 · 720 x 1280 beta</span>
           </div>
           <div className="cp-mail-thumb">
             <img
