@@ -125,10 +125,10 @@ function mapProfileError(err: unknown): string {
   if (lower.includes("supported launch styles")) return "Pick one of the four launch styles.";
   if (lower.includes("supported voices")) return "Pick one of the listed voices.";
   if (lower.includes("could not find public function")) {
-    return "Convex needs a quick sync for the new onboarding fields. Run npx convex dev inside web/ and try again.";
+    return "Something needs a quick update on our side. Refresh in a moment, or contact support if it stays.";
   }
   if (lower.includes("argumentvalidationerror") || lower.includes("extra field")) {
-    return "Your live Convex backend is on the older profile schema. Run npx convex dev (or npx convex deploy) inside web/ to sync it.";
+    return "Something needs a quick update on our side. Refresh in a moment, or contact support if it stays.";
   }
   return "Could not save your setup right now. Check your connection and try again.";
 }
@@ -1153,7 +1153,7 @@ function OnboardingFlowView({
                       <span>{estimate.totalCredits === 1 ? "credit" : "credits"}</span>
                     </div>
                   </div>
-                  <span className="cp-onb-free-tag">Free test mode active</span>
+                  <span className="cp-onb-free-tag">Free beta</span>
                 </div>
 
                 <div className="cp-onb-receipt-bar" aria-hidden="true">

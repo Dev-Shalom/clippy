@@ -123,11 +123,11 @@ function StudioHomeView({
             </p>
             <div className="cp-status-actions">
               <Link className="cp-btn" href="/onboarding">
-                <span>Start onboarding</span>
+                <span>Start setup</span>
                 <i aria-hidden="true" />
               </Link>
               <Link className="cp-btn-ghost" href="/">
-                Back to landing
+                Back home
               </Link>
             </div>
           </div>
@@ -137,11 +137,11 @@ function StudioHomeView({
               <div>
                 <span className="cp-legal-kicker">
                   {!configured
-                    ? "Preview studio · Free browser tools"
+                    ? "Free beta studio"
                     : user?.tier === "dev"
-                      ? "Dev studio · Free test mode"
+                      ? "Your studio"
                       : user?.creditBalance !== null && user?.creditBalance !== undefined
-                        ? `${user.creditBalance} credits · Free test mode`
+                        ? `${user.creditBalance} free beta credits`
                         : "Studio configured"}
                 </span>
                 <h1>{effectiveProfile.niche}</h1>
@@ -153,14 +153,14 @@ function StudioHomeView({
               </div>
               <div className="cp-status-actions">
                 <Link className="cp-btn-ghost" href="/onboarding">
-                  Edit studio setup
+                  Change setup
                 </Link>
               </div>
             </section>
 
             <section className="cp-studio-cards">
               <article className="cp-studio-card">
-                <span className="cp-studio-label">Default look</span>
+                <span className="cp-studio-label">Look</span>
                 {style && (
                   <div className="cp-studio-style-row">
                     <img
@@ -184,7 +184,7 @@ function StudioHomeView({
               </article>
 
               <article className="cp-studio-card">
-                <span className="cp-studio-label">Narration voice</span>
+                <span className="cp-studio-label">Voice</span>
                 {voice && (
                   <div className="cp-studio-card-body">
                     <strong>{voice.name}</strong>
@@ -194,7 +194,7 @@ function StudioHomeView({
               </article>
 
               <article className="cp-studio-card">
-                <span className="cp-studio-label">Default clip & schedule</span>
+                <span className="cp-studio-label">Length and schedule</span>
                 <div className="cp-studio-card-body">
                   <strong className="cp-tabular">
                     {formatLengthLabel(effectiveProfile.defaultLengthSeconds)} · {effectiveProfile.frequency}
@@ -208,7 +208,7 @@ function StudioHomeView({
               </article>
             </section>
 
-            <StudioWorkbench profile={effectiveProfile} />
+            <StudioWorkbench profile={effectiveProfile} creditBalance={user?.creditBalance ?? 9} />
           </div>
         )}
       </main>

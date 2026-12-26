@@ -1,7 +1,7 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { mutationGeneric, queryGeneric } from "convex/server";
 import { ConvexError, v } from "convex/values";
-import { ALLOWED_LENGTHS, LAUNCH_STYLES, LAUNCH_VOICES, computeCreditCost } from "./config";
+import { ALLOWED_LENGTHS, FREE_TRIAL_CREDITS, LAUNCH_STYLES, LAUNCH_VOICES, computeCreditCost } from "./config";
 
 const STYLE_MAP = new Map<string, (typeof LAUNCH_STYLES)[number]>(
   LAUNCH_STYLES.map((s) => [s.slug, s])
@@ -24,8 +24,15 @@ export const listMyVideos = queryGeneric({
       .withIndex("by_user", (q) => q.eq("userId", userId))
       .collect();
 
+    const seen = new Set<string>();
     return rows
       .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))
+      .filter((row) => {
+        const key = `${row.topic.trim().toLowerCase()}|${row.lengthSeconds}|${row.status}|${Math.floor((row.createdAt ?? 0) / 60000)}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
       .slice(0, 25)
       .map((row) => ({
         id: row._id,
@@ -116,10 +123,19 @@ export const createFreeDraft = mutationGeneric({
         .query("creditLedger")
         .withIndex("by_user", (q) => q.eq("userId", userId))
         .collect();
-      const balance = ledgerRows.reduce(
+      let balance = ledgerRows.reduce(
         (sum, row) => sum + (typeof row.delta === "number" ? row.delta : 0),
         0
       );
+      if (ledgerRows.length === 0) {
+        await ctx.db.insert("creditLedger", {
+          userId,
+          delta: FREE_TRIAL_CREDITS,
+          reason: "free_beta_grant",
+          createdAt: Date.now(),
+        });
+        balance = FREE_TRIAL_CREDITS;
+      }
       if (balance < estimate.totalCredits) {
         throw new ConvexError(
           `Not enough credits: this draft costs ${estimate.totalCredits}, you have ${Math.max(0, balance)}.`

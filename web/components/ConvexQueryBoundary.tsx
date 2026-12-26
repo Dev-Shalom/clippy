@@ -45,7 +45,7 @@ export class ConvexQueryBoundary extends React.Component<
           </h1>
           <p>
             {missingFn
-              ? "Your Convex deployment is missing the latest studio functions. Run npx convex dev inside web/ (or npx convex deploy for production), then refresh this page."
+              ? "Something needs a quick update on our side. Refresh in a moment, or contact support if it stays."
               : accessDenied
                 ? "This page is restricted to verified owner accounts listed in ADMIN_EMAILS inside Convex."
                 : "A temporary issue interrupted this view. Try reloading, or head back to the home page."}

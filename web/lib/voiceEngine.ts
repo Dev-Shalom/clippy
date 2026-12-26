@@ -290,6 +290,23 @@ export function speakText(options: SpeakOptions): () => void {
   };
 }
 
+export function playVoiceFallbackTone(voiceSlug: string): boolean {
+  const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) return false;
+  try {
+    const ctx = new AudioCtx(); const tuning = getVoiceTuning(voiceSlug);
+    const osc = ctx.createOscillator(); const gain = ctx.createGain();
+    osc.type = "sine"; osc.frequency.setValueAtTime(tuning.ambientFreq * 2, ctx.currentTime);
+    osc.frequency.linearRampToValueAtTime(tuning.ambientFreq * 2.4, ctx.currentTime + 0.35);
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.7);
+    osc.connect(gain); gain.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.75);
+    window.setTimeout(() => void ctx.close().catch(() => undefined), 900);
+    return true;
+  } catch { return false; }
+}
+
 export interface AmbientBedHandle {
   destinationNode: MediaStreamAudioDestinationNode | null;
   stop: () => void;

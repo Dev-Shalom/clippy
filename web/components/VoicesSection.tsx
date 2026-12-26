@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import {
   getVoiceTuning,
   isSpeechSupported,
+  playVoiceFallbackTone,
   speakText,
   stopSpeaking,
 } from "@/lib/voiceEngine";
@@ -65,7 +66,7 @@ export function VoicesSection() {
     }
 
     if (!isSpeechSupported()) {
-      setSpeechNotice("Built-in voice preview is not available in this browser.");
+      setSpeechNotice(playVoiceFallbackTone(voiceId) ? "Spoken preview is blocked here, so we played a short tone. Allow sound or try Chrome to hear the voice." : "Voice preview is not available in this browser. Try Chrome with sound allowed.");
       return;
     }
 
@@ -81,10 +82,9 @@ export function VoicesSection() {
         setPlayingId(null);
         setProgress(0);
       },
-      onUnavailable: (reason) => {
-        setPlayingId(null);
-        setProgress(0);
-        setSpeechNotice(reason);
+      onUnavailable: () => {
+        setPlayingId(null); setProgress(0);
+        setSpeechNotice(playVoiceFallbackTone(voiceId) ? "Spoken preview was blocked, so we played a short tone instead. Allow sound or try Chrome." : "Voice preview could not play. Allow sound for this site, then try again.");
       },
     });
   }

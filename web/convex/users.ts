@@ -1,7 +1,7 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { mutationGeneric, queryGeneric } from "convex/server";
 import { ConvexError, v } from "convex/values";
-import { ALLOWED_LENGTHS, LAUNCH_STYLES, LAUNCH_VOICES } from "./config";
+import { ALLOWED_LENGTHS, FREE_TRIAL_CREDITS, LAUNCH_STYLES, LAUNCH_VOICES } from "./config";
 
 const ALLOWED_STYLE_SLUGS = new Set<string>(LAUNCH_STYLES.map((s) => s.slug));
 const ALLOWED_VOICE_SLUGS = new Set<string>(LAUNCH_VOICES.map((s) => s.slug));
@@ -65,7 +65,14 @@ export const currentUser = queryGeneric({
       role: user.role ?? "user",
       tier: user.tier ?? "free",
       authProvider: user.authProvider ?? "password",
-      creditBalance: user.tier === "dev" ? null : Math.max(0, creditBalance),
+      // Accounts created before the free grant existed have no ledger rows yet.
+      // Show the promised beta balance; the grant row is written on profile save / first draft.
+      creditBalance:
+        user.tier === "dev"
+          ? null
+          : ledgerRows.length === 0
+            ? FREE_TRIAL_CREDITS
+            : Math.max(0, creditBalance),
       hasProfile: Boolean(profile),
     };
   },
@@ -211,6 +218,19 @@ export const saveProfile = mutationGeneric({
       preferredDeviceVoice: (args.preferredDeviceVoice ?? "").trim().slice(0, 140),
       updatedAt: Date.now(),
     };
+
+    const ledgerRows = await ctx.db
+      .query("creditLedger")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .collect();
+    if (ledgerRows.length === 0) {
+      await ctx.db.insert("creditLedger", {
+        userId,
+        delta: FREE_TRIAL_CREDITS,
+        reason: "free_beta_grant",
+        createdAt: Date.now(),
+      });
+    }
 
     if (existing) {
       await ctx.db.patch(existing._id, payload);

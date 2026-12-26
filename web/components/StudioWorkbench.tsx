@@ -38,6 +38,7 @@ import {
   buildVoiceSampleLine,
   createAmbientBed,
   isSpeechSupported,
+  playVoiceFallbackTone,
   speakText,
   stopSpeaking,
   type AmbientBedHandle,
@@ -120,12 +121,19 @@ function formatDateShort(ts: number): string {
   }
 }
 
+interface LocalDraft { id:string; topic:string; lengthSeconds:number; status:string; creditCost:number; createdAt:number; storyboard:Storyboard; }
+const LOCAL_DRAFTS_KEY="clipply-local-drafts-v1"; const LOCAL_SETTINGS_KEY="clipply-studio-settings-v1";
+function loadLocalDrafts():LocalDraft[]{try{const raw=localStorage.getItem(LOCAL_DRAFTS_KEY);const rows=raw?JSON.parse(raw):[];return Array.isArray(rows)?rows:[]}catch{return[]}}
+function saveLocalDraft(draft:LocalDraft){try{const rows=[draft,...loadLocalDrafts().filter(r=>!(r.topic.toLowerCase()===draft.topic.toLowerCase()&&r.lengthSeconds===draft.lengthSeconds&&Math.floor(r.createdAt/60000)===Math.floor(draft.createdAt/60000)))].slice(0,12);localStorage.setItem(LOCAL_DRAFTS_KEY,JSON.stringify(rows))}catch{}}
 function DraftHistoryList({
   onPickTopic,
 }: {
   onPickTopic: (topic: string) => void;
 }) {
-  const videos = useQuery(listMyVideosRef, {});
+  const serverVideos = useQuery(listMyVideosRef, {});
+  const [localVideos,setLocalVideos]=useState<LocalDraft[]>([]);
+  useEffect(()=>{setLocalVideos(loadLocalDrafts());const on=()=>setLocalVideos(loadLocalDrafts());window.addEventListener("clipply-drafts-changed",on);return()=>window.removeEventListener("clipply-drafts-changed",on)},[]);
+  const videos = serverVideos===undefined?undefined:[...localVideos.map(v=>({id:v.id,topic:v.topic,lengthSeconds:v.lengthSeconds,status:v.status,creditCost:v.creditCost,createdAt:v.createdAt,updatedAt:v.createdAt})),...serverVideos].filter((v,i,a)=>a.findIndex(x=>x.topic.toLowerCase()===v.topic.toLowerCase()&&x.lengthSeconds===v.lengthSeconds&&x.status===v.status&&Math.floor(x.createdAt/60000)===Math.floor(v.createdAt/60000))===i).slice(0,12);
 
   if (videos === undefined) {
     return <p className="cp-wb-muted">Loading saved drafts...</p>;
@@ -134,7 +142,7 @@ function DraftHistoryList({
   if (videos.length === 0) {
     return (
       <p className="cp-wb-muted">
-        No saved drafts yet. Generate your first free draft above to keep a record here.
+        No drafts yet. Make your first video above and it will appear here.
       </p>
     );
   }
@@ -147,7 +155,7 @@ function DraftHistoryList({
             <strong>{item.topic}</strong>
             <span className="cp-tabular">
               {formatLengthLabel(item.lengthSeconds)} · {formatDateShort(item.createdAt)} ·{" "}
-              {item.creditCost} est. credits
+              {item.creditCost} credits
             </span>
           </div>
           <div className="cp-wb-history-actions">
@@ -170,6 +178,7 @@ function DraftHistoryList({
 
 interface WorkbenchInnerProps {
   profile: StudioProfile;
+  creditBalance?: number | null;
   canSyncConvex: boolean;
   onSaveDraftMeta?: (args: {
     topic: string;
@@ -192,6 +201,7 @@ interface WorkbenchInnerProps {
 
 function WorkbenchInner({
   profile,
+  creditBalance,
   canSyncConvex,
   onSaveDraftMeta,
   onApproveDraftMeta,
@@ -237,6 +247,13 @@ function WorkbenchInner({
   const ambientHandleRef = useRef<AmbientBedHandle | null>(null);
   const narratingRef = useRef(false);
 
+  const [localCreditBalance,setLocalCreditBalance]=useState<number|null>(creditBalance??9);
+  useEffect(()=>{setLocalCreditBalance(creditBalance??9)},[creditBalance]);
+  useEffect(()=>{
+    try{const s=JSON.parse(localStorage.getItem(LOCAL_SETTINGS_KEY)||"null");if(s){if(s.topic)setTopic(s.topic);if(s.styleSlug)setStyleSlug(s.styleSlug);if(s.voiceSlug)setVoiceSlug(s.voiceSlug);if(s.lengthSeconds)setLengthSeconds(s.lengthSeconds);if(s.captionStyle)setCaptionStyle(s.captionStyle)}}catch{}
+    const latest=loadLocalDrafts()[0]; if(latest?.storyboard){setStoryboard(latest.storyboard);setSrtContent(buildSrt(latest.storyboard.scenes));setSyncNotice("Your last draft was restored on this device. Download it again or make a new one.");}
+  },[]);
+  useEffect(()=>{try{localStorage.setItem(LOCAL_SETTINGS_KEY,JSON.stringify({topic,styleSlug,voiceSlug,lengthSeconds,captionStyle}))}catch{}},[topic,styleSlug,voiceSlug,lengthSeconds,captionStyle]);
   useEffect(() => {
     setSpeechSupported(isSpeechSupported());
     setRenderSupported(isVideoRenderSupported());
@@ -324,9 +341,10 @@ function WorkbenchInner({
       pace: profile.narrationPace,
       preferredDeviceVoice: profile.preferredDeviceVoice,
       onEnd: () => setVoicePreviewing(false),
-      onUnavailable: (reason) => {
+      onUnavailable: () => {
         setVoicePreviewing(false);
-        setError(reason);
+        const played = playVoiceFallbackTone(voiceSlug);
+        setSyncNotice(played ? "Your browser blocked the spoken preview, so we played a short tone instead. The voice will still be used when you play the draft with sound allowed." : "Voice preview is not available in this browser. Try Chrome, or allow sound for this site.");
       },
     });
   }
@@ -343,14 +361,14 @@ function WorkbenchInner({
     setIsGenerating(true);
     setApproved(false);
     setRenderProgress(0.08);
-    setRenderLabel("Running server pipeline");
+    setRenderLabel("Writing your story");
     setPipelineIndex(0);
 
     try {
       let activeBoard = nextBoard;
       let latestSteps: PipelineJobStep[] = [];
 
-      // Run Phase 2 server pipeline (falls back locally if offline/unauthenticated).
+      // Prepare the story. If the online step is unavailable, finish on this device.
       try {
         const res = await fetch("/api/pipeline/run", {
           method: "POST",
@@ -386,12 +404,12 @@ function WorkbenchInner({
 
       setPipelineIndex(1);
       setRenderProgress(0.2);
-      setRenderLabel("Preparing narration cues and subtitles");
+      setRenderLabel("Preparing voice and captions");
       await new Promise((r) => window.setTimeout(r, 180));
 
       setPipelineIndex(2);
       setRenderProgress(0.3);
-      setRenderLabel("Arranging storyboard frames");
+      setRenderLabel("Arranging your scenes");
       setStoryboard(activeBoard);
 
       if (saveRecord && canSyncConvex && onSaveDraftMeta) {
@@ -421,12 +439,13 @@ function WorkbenchInner({
           }
         } catch {
           setSavedVideoId(null);
-          setSyncNotice(
-            "Draft rendered locally. Run npx convex dev inside web/ to save draft history to your account."
-          );
+          setSyncNotice("Draft saved on this device. It will still be here when you come back.");
         }
       }
 
+      saveLocalDraft({id:`local-${Date.now()}`,topic:activeBoard.title,lengthSeconds:activeBoard.totalDurationSec,status:"ready",creditCost:estimate.totalCredits,createdAt:Date.now(),storyboard:activeBoard});
+      window.dispatchEvent(new Event("clipply-drafts-changed"));
+      if(saveRecord) setLocalCreditBalance(prev=>prev===null?null:Math.max(0,prev-estimate.totalCredits));
       setPipelineIndex(3);
       if (isVideoRenderSupported()) {
         const result = await renderStoryboardVideo({
@@ -572,15 +591,14 @@ function WorkbenchInner({
   async function handleApprove() {
     if (approved) return;
     if (!savedVideoId || !onApproveDraftMeta) {
-      setApproved(true);
-      return;
+      setApproved(true); setSyncNotice("Approved on this device. Download your video when you are ready."); return;
     }
     setApproving(true);
     try {
       await onApproveDraftMeta(savedVideoId);
       setApproved(true);
     } catch {
-      setError("Could not update approval in Convex right now.");
+      setError("Could not save approval right now. Your draft is still saved on this device.");
     } finally {
       setApproving(false);
     }
@@ -591,15 +609,20 @@ function WorkbenchInner({
       ? storyboard.scenes[narratingSceneIdx]
       : storyboard?.scenes[0] ?? null;
 
+  const currentStep = isGenerating ? 3 : storyboard ? 4 : topic.trim() ? 2 : 1;
   return (
     <div className="cp-wb">
+      <ol className="cp-wb-steps" aria-label="Make a video steps">
+        {["Pick an idea","Choose look and voice","Make video","Download or approve"].map((label,i)=><li key={label} data-state={i+1<currentStep?"done":i+1===currentStep?"active":"idle"}><span>{i+1}</span>{label}</li>)}
+      </ol>
+      <p className="cp-wb-next-step">{isGenerating?"Please wait — we are making your video.":storyboard?"Next: play it, download it, or approve it.":"Next: pick an idea, check the credits, then tap Make my video."}</p>
       <div className="cp-wb-grid">
         {/* Left: Idea generator & draft controls */}
         <section className="cp-wb-panel">
           <div className="cp-wb-panel-head">
             <div>
-              <span className="cp-studio-label">Free draft generator</span>
-              <h2>Create a working clip</h2>
+              <span className="cp-studio-label">Step 1 and 2</span>
+              <h2>Pick an idea and style</h2>
             </div>
             <button
               type="button"
@@ -607,7 +630,7 @@ function WorkbenchInner({
               onClick={handleRefreshIdeas}
               disabled={isGenerating}
             >
-              Refresh ideas
+              More ideas
             </button>
           </div>
 
@@ -626,7 +649,7 @@ function WorkbenchInner({
           </div>
 
           <label className="cp-field">
-            <span>Story topic</span>
+            <span>What is your video about?</span>
             <input
               type="text"
               maxLength={180}
@@ -638,7 +661,7 @@ function WorkbenchInner({
 
           <div className="cp-wb-controls-grid">
             <label className="cp-field">
-              <span>Visual style</span>
+              <span>Look</span>
               <select
                 className="cp-onb-select"
                 value={styleSlug}
@@ -646,14 +669,14 @@ function WorkbenchInner({
               >
                 {LAUNCH_STYLES.map((s) => (
                   <option key={s.slug} value={s.slug}>
-                    {s.name} ({s.creditMultiplier.toFixed(1)}×)
+                    {s.name}
                   </option>
                 ))}
               </select>
             </label>
 
             <label className="cp-field">
-              <span>Voice profile</span>
+              <span>Voice</span>
               <select
                 className="cp-onb-select"
                 value={voiceSlug}
@@ -661,14 +684,14 @@ function WorkbenchInner({
               >
                 {LAUNCH_VOICES.map((v) => (
                   <option key={v.slug} value={v.slug}>
-                    {v.name} {v.premium ? "(Premium)" : "(Standard)"}
+                    {v.name}{v.premium ? " · extra credits" : ""}
                   </option>
                 ))}
               </select>
             </label>
 
             <label className="cp-field">
-              <span>Target length</span>
+              <span>Length</span>
               <select
                 className="cp-onb-select"
                 value={lengthSeconds}
@@ -683,7 +706,7 @@ function WorkbenchInner({
             </label>
 
             <label className="cp-field">
-              <span>Caption style</span>
+              <span>Captions</span>
               <select
                 className="cp-onb-select"
                 value={captionStyle}
@@ -705,34 +728,30 @@ function WorkbenchInner({
                 checked={includeAmbient}
                 onChange={(e) => setIncludeAmbient(e.target.checked)}
               />
-              <span>Include soft ambient audio bed</span>
+              <span>Add soft background sound</span>
             </label>
 
             <button
               type="button"
               className="cp-onb-preview-btn"
               onClick={handleTestVoice}
-              disabled={!speechSupported}
-            >
+              >
               {voicePreviewing ? "Stop voice" : "Hear voice"}
             </button>
           </div>
 
           <div className="cp-wb-cost-bar">
             <div>
-              <strong>Free browser test mode</strong>
-              <span className="cp-tabular">
-                Future cost: {estimate.totalCredits}{" "}
-                {estimate.totalCredits === 1 ? "credit" : "credits"}
-              </span>
+              <strong>{localCreditBalance===null?"Credits: unlimited for your account":`You have ${localCreditBalance} free beta credits`}</strong>
+              <span className="cp-tabular">This video uses {estimate.totalCredits} {estimate.totalCredits===1?"credit":"credits"}{localCreditBalance!==null&&estimate.totalCredits>localCreditBalance?" — choose a shorter video or simpler style":""}</span>
             </div>
             <button
               type="button"
               className="cp-btn"
               onClick={handleGenerate}
-              disabled={isGenerating}
+              disabled={isGenerating || (localCreditBalance!==null && estimate.totalCredits>localCreditBalance)}
             >
-              <span>{isGenerating ? "Generating..." : "Generate draft"}</span>
+              <span>{isGenerating ? "Making your video..." : "Make my video"}</span>
               <i aria-hidden="true" />
             </button>
           </div>
@@ -783,8 +802,8 @@ function WorkbenchInner({
         <section className="cp-wb-panel cp-wb-preview-panel">
           <div className="cp-wb-panel-head">
             <div>
-              <span className="cp-studio-label">Preview monitor</span>
-              <h2>{storyboard ? "Vertical draft (9:16)" : "Waiting for a draft"}</h2>
+              <span className="cp-studio-label">Step 4</span>
+              <h2>{storyboard ? "Your video" : "Your video will appear here"}</h2>
             </div>
             {storyboard && (
               <div className="cp-wb-mode-switch" role="tablist">
@@ -799,7 +818,7 @@ function WorkbenchInner({
                   }}
                   disabled={!renderedVideo}
                 >
-                  Video file
+                  Video
                 </button>
                 <button
                   type="button"
@@ -808,7 +827,7 @@ function WorkbenchInner({
                   data-active={previewMode === "narrated" ? "true" : "false"}
                   onClick={() => setPreviewMode("narrated")}
                 >
-                  Voice play
+                  Play with voice
                 </button>
               </div>
             )}
@@ -821,6 +840,8 @@ function WorkbenchInner({
                 src={renderedVideo.url}
                 controls
                 playsInline
+                preload="metadata"
+                onLoadedMetadata={(e)=>{const v=e.currentTarget;if(!Number.isFinite(v.duration)||v.duration===0){const fix=()=>{v.removeEventListener("seeked",fix);v.currentTime=0};v.addEventListener("seeked",fix);try{v.currentTime=1e7}catch{}}}}
                 className="cp-wb-video"
               />
             ) : activeScene ? (
@@ -862,7 +883,7 @@ function WorkbenchInner({
                 <div className="cp-wb-placeholder-copy">
                   <strong>{selectedStyle.name}</strong>
                   <span>
-                    Generate a draft to render a downloadable vertical clip and play it out loud with {selectedVoice.name.toLowerCase()}.
+                    Pick an idea on the left, then tap Make my video. Your vertical video will appear here.
                   </span>
                 </div>
               </div>
@@ -875,9 +896,8 @@ function WorkbenchInner({
                 type="button"
                 className="cp-btn-ghost"
                 onClick={handlePlayNarrated}
-                disabled={!speechSupported}
-              >
-                {narratingSceneIdx !== null ? "Stop narration" : "Play with voice"}
+                >
+                {narratingSceneIdx !== null ? "Stop voice" : "Play with voice"}
               </button>
 
               {renderedVideo && (
@@ -886,7 +906,7 @@ function WorkbenchInner({
                   href={renderedVideo.url}
                   download={`${slugifyFilename(storyboard.title)}.${renderedVideo.extension}`}
                 >
-                  Download .{renderedVideo.extension}
+                  Download video
                 </a>
               )}
 
@@ -895,7 +915,7 @@ function WorkbenchInner({
                 className="cp-btn-ghost"
                 onClick={handleDownloadSrt}
               >
-                Download .srt
+                Download captions
               </button>
 
               <button
@@ -905,16 +925,14 @@ function WorkbenchInner({
                 disabled={approved || approving}
               >
                 <span>
-                  {approved ? "Approved" : approving ? "Saving..." : "Approve draft"}
+                  {approved ? "Approved" : approving ? "Saving..." : "Approve video"}
                 </span>
                 <i aria-hidden="true" />
               </button>
             </div>
           )}
 
-          <p className="cp-wb-note">
-            Free test mode renders a real vertical clip with Ken Burns motion, styled captions, and an ambient audio bed right in your browser. Spoken narration plays live via your device voice engine. Server-side cloud voices and muxed MP4 exports plug in next.
-          </p>
+          <p className="cp-wb-note"><strong>Before you download:</strong> the file includes pictures, captions and soft background sound. The spoken voice plays here in Clipply, but is not inside the downloaded file yet. Download captions too if you need the words.</p>
         </section>
       </div>
 
@@ -923,7 +941,7 @@ function WorkbenchInner({
         <section className="cp-wb-panel">
           <div className="cp-wb-panel-head">
             <div>
-              <span className="cp-studio-label">Editable script & scenes</span>
+              <span className="cp-studio-label">Edit words</span>
               <h2>{storyboard.title}</h2>
             </div>
             <button
@@ -932,7 +950,7 @@ function WorkbenchInner({
               onClick={handleRerender}
               disabled={isGenerating || !renderSupported}
             >
-              {isGenerating ? "Rendering..." : "Re-render video"}
+              {isGenerating ? "Making..." : "Make video again"}
             </button>
           </div>
 
@@ -973,78 +991,17 @@ function WorkbenchInner({
         </section>
       )}
 
-      {/* Phase 2: Provider Run Log, Cost Measurement & Email Preview */}
-      {jobSteps.length > 0 && costBreakdown && (
-        <section className="cp-wb-phase2-grid">
-          <article className="cp-wb-panel">
-            <div className="cp-wb-panel-head">
-              <div>
-                <span className="cp-studio-label">Phase 2 · Pipeline run log</span>
-                <h2>Providers & steps</h2>
-              </div>
-              <span className="cp-wb-status-tag" data-status="approved">
-                {providerList.every((p) => p.mode !== "live") ? "Free-first mode" : "Hybrid mode"}
-              </span>
-            </div>
-            <div className="cp-wb-job-list">
-              {jobSteps.map((entry) => (
-                <div key={entry.step} className="cp-wb-job-row">
-                  <div>
-                    <strong>{entry.step}</strong>
-                    <span>{entry.log}</span>
-                  </div>
-                  <span className="cp-tabular cp-wb-job-meta">
-                    {entry.mode} · {entry.durationMs}ms
-                  </span>
-                </div>
-              ))}
-            </div>
-          </article>
-
-          <article className="cp-wb-panel">
-            <div className="cp-wb-panel-head">
-              <div>
-                <span className="cp-studio-label">Cost calibration</span>
-                <h2>Unit economics</h2>
-              </div>
-            </div>
-            <div className="cp-wb-cost-rows">
-              <div>
-                <span>Actual cost (this free run)</span>
-                <strong className="cp-tabular">${costBreakdown.totalUsd.toFixed(4)}</strong>
-              </div>
-              <div>
-                <span>Projected live API cost</span>
-                <strong className="cp-tabular">${costBreakdown.projectedLiveTotalUsd.toFixed(4)}</strong>
-              </div>
-              <div>
-                <span>Credits allocated</span>
-                <strong className="cp-tabular">{costBreakdown.creditsCharged}</strong>
-              </div>
-              <div>
-                <span>Est. live cost per credit</span>
-                <strong className="cp-tabular">${costBreakdown.revenueHintPerCreditUsd.toFixed(4)}</strong>
-              </div>
-            </div>
-
-            {emailPreview && (
-              <div className="cp-wb-email-preview">
-                <span className="cp-studio-label">Phase 3 approval email preview (not sent)</span>
-                <strong>{emailPreview.subject}</strong>
-                <p>{emailPreview.summary}</p>
-              </div>
-            )}
-          </article>
-        </section>
+      {jobSteps.length > 0 && (
+        <section className="cp-wb-panel"><div className="cp-wb-panel-head"><div><span className="cp-studio-label">Done</span><h2>What we made</h2></div></div>
+        <p className="cp-wb-muted">Story, scenes, captions and video are ready. Credits used: {costBreakdown?.creditsCharged ?? estimate.totalCredits}. Next step: download the video or approve it above.</p></section>
       )}
-
       {/* Saved Draft History */}
       {canSyncConvex && (
         <section className="cp-wb-panel">
           <div className="cp-wb-panel-head">
             <div>
               <span className="cp-studio-label">Saved drafts</span>
-              <h2>Recent studio history</h2>
+              <h2>Your drafts</h2>
             </div>
           </div>
           <ConvexQueryBoundary>
@@ -1056,7 +1013,7 @@ function WorkbenchInner({
   );
 }
 
-function LiveStudioWorkbench({ profile }: { profile: StudioProfile }) {
+function LiveStudioWorkbench({ profile, creditBalance }: { profile: StudioProfile; creditBalance?: number | null }) {
   const createFreeDraft = useMutation(createFreeDraftRef);
   const approveDraft = useMutation(approveDraftRef);
   const recordPipelineRun = useMutation(recordPipelineRunRef);
@@ -1064,6 +1021,7 @@ function LiveStudioWorkbench({ profile }: { profile: StudioProfile }) {
   return (
     <WorkbenchInner
       profile={profile}
+      creditBalance={creditBalance}
       canSyncConvex={true}
       onSaveDraftMeta={async (args) => {
         const res = await createFreeDraft(args);
@@ -1079,14 +1037,14 @@ function LiveStudioWorkbench({ profile }: { profile: StudioProfile }) {
   );
 }
 
-export function StudioWorkbench({ profile }: { profile: StudioProfile }) {
+export function StudioWorkbench({ profile, creditBalance }: { profile: StudioProfile; creditBalance?: number | null }) {
   const configured = useConvexConfigured();
   if (!configured) {
-    return <WorkbenchInner profile={profile} canSyncConvex={false} />;
+    return <WorkbenchInner profile={profile} creditBalance={creditBalance ?? 9} canSyncConvex={false} />;
   }
   return (
     <ConvexQueryBoundary>
-      <LiveStudioWorkbench profile={profile} />
+      <LiveStudioWorkbench profile={profile} creditBalance={creditBalance} />
     </ConvexQueryBoundary>
   );
 }
