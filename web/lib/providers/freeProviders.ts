@@ -248,8 +248,8 @@ export const kokoroVoiceProvider: VoiceProvider = {
         }),
       });
       if (!res.ok) throw new Error(`Kokoro worker ${res.status}`);
-      const data = (await res.json()) as { audioUrl?: unknown };
-      const audioUrl = typeof data.audioUrl === "string" ? data.audioUrl : undefined;
+      const data = (await res.json()) as { audioUrl?: unknown; audioBase64?: unknown; mimeType?: unknown };
+      const audioUrl = typeof data.audioUrl === "string" ? data.audioUrl : typeof data.audioBase64 === "string" ? `data:${typeof data.mimeType === "string" ? data.mimeType : "audio/wav"};base64,${data.audioBase64}` : undefined;
       return {
         voiceSlug: voice.slug,
         mode: "free",

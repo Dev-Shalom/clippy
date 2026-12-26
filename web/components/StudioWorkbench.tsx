@@ -29,6 +29,7 @@ import {
   type Storyboard,
 } from "@/lib/storyEngine";
 import { buildSrt } from "@/lib/subtitles";
+import { draftVideoKey, loadDraftVideo, saveDraftVideo } from "@/lib/draftVideoStore";
 import {
   isVideoRenderSupported,
   renderStoryboardVideo,
@@ -38,7 +39,9 @@ import {
   buildVoiceSampleLine,
   createAmbientBed,
   isSpeechSupported,
+  playServerVoicePreview,
   playVoiceFallbackTone,
+  stopServerVoicePreview,
   speakText,
   stopSpeaking,
   type AmbientBedHandle,
@@ -271,7 +274,7 @@ function WorkbenchInner({
   }
   useEffect(()=>{
     try{const s=JSON.parse(localStorage.getItem(LOCAL_SETTINGS_KEY)||"null");if(s){if(s.topic)setTopic(s.topic);if(s.styleSlug)setStyleSlug(s.styleSlug);if(s.voiceSlug)setVoiceSlug(s.voiceSlug);if(s.lengthSeconds)setLengthSeconds(s.lengthSeconds);if(s.captionStyle)setCaptionStyle(s.captionStyle)}}catch{}
-    const latest=loadLocalDrafts()[0]; if(latest?.storyboard){setStoryboard(latest.storyboard);setSrtContent(buildSrt(latest.storyboard.scenes));setSyncNotice("Your last draft was restored on this device. Download it again or make a new one.");}
+    const latest=loadLocalDrafts()[0]; if(latest?.storyboard){setStoryboard(latest.storyboard);setSrtContent(buildSrt(latest.storyboard.scenes));setSyncNotice("Your last draft was restored on this device. Download it again or make a new one.");void restoreDraftVideo(latest.topic,latest.lengthSeconds);}
   },[]);
   useEffect(()=>{try{localStorage.setItem(LOCAL_SETTINGS_KEY,JSON.stringify({topic,styleSlug,voiceSlug,lengthSeconds,captionStyle}))}catch{}},[topic,styleSlug,voiceSlug,lengthSeconds,captionStyle]);
   useEffect(() => {
@@ -287,6 +290,14 @@ function WorkbenchInner({
     };
   }, []);
 
+  async function restoreDraftVideo(topicTitle:string,length:number){
+    const stored=await loadDraftVideo(draftVideoKey(topicTitle,length));
+    if(!stored) return false;
+    if(videoUrlRef.current) URL.revokeObjectURL(videoUrlRef.current);
+    const url=URL.createObjectURL(stored.blob); videoUrlRef.current=url;
+    setRenderedVideo({blob:stored.blob,url,mimeType:stored.mimeType,extension:stored.extension,durationSec:stored.durationSec,hasAudioTrack:stored.hasAudioTrack,hasNarrationTrack:stored.hasNarrationTrack});
+    setPreviewMode("video"); return true;
+  }
   function stopAmbientPreview() {
     ambientHandleRef.current?.stop();
     ambientHandleRef.current = null;
@@ -345,13 +356,15 @@ function WorkbenchInner({
   }
 
   function handleTestVoice() {
-    stopNarratedPlayback();
+    stopNarratedPlayback(); stopServerVoicePreview();
     if (voicePreviewing) {
       setVoicePreviewing(false);
       return;
     }
     setVoicePreviewing(true);
-    speakText({
+    void playServerVoicePreview(voiceSlug,()=>setVoicePreviewing(false)).then((played)=>{
+      if(played){setSyncNotice("Playing the real voice sample.");return;}
+      speakText({
       text: buildVoiceSampleLine({
         voiceSlug,
         niche: profile.niche,
@@ -364,8 +377,9 @@ function WorkbenchInner({
       onUnavailable: () => {
         setVoicePreviewing(false);
         const played = playVoiceFallbackTone(voiceSlug);
-        setSyncNotice(played ? "Your browser blocked the spoken preview, so we played a short tone instead. The voice will still be used when you play the draft with sound allowed." : "Voice preview is not available in this browser. Try Chrome, or allow sound for this site.");
+        setSyncNotice(played ? "Your browser blocked the spoken preview, so we played a short tone instead. Allow sound for this site or try Chrome to hear the real voice." : "Voice preview is not available in this browser. Try Chrome, or allow sound for this site.");
       },
+      });
     });
   }
 
@@ -386,6 +400,7 @@ function WorkbenchInner({
 
     try {
       let activeBoard = nextBoard;
+      let narrationAudioUrl: string | undefined;
       let latestSteps: PipelineJobStep[] = [];
 
       // Prepare the story. If the online step is unavailable, finish on this device.
@@ -415,6 +430,7 @@ function WorkbenchInner({
           setProviderList(data.providers);
           setCostBreakdown(data.costs);
           setEmailPreview(data.emailPreview);
+          narrationAudioUrl = data.narration?.audioUrl;
         } else {
           setSrtContent(buildSrt(activeBoard.scenes));
         }
@@ -475,6 +491,7 @@ function WorkbenchInner({
           voiceSlug: activeBoard.voiceSlug,
           captionStyle,
           includeAmbientBed: includeAmbient,
+          narrationAudioUrl,
           signal: controller.signal,
           onProgress: (ratio, stage) => {
             setRenderProgress(0.34 + ratio * 0.64);
@@ -487,6 +504,8 @@ function WorkbenchInner({
         }
         videoUrlRef.current = result.url;
         setRenderedVideo(result);
+        void saveDraftVideo(draftVideoKey(activeBoard.title,activeBoard.totalDurationSec),{blob:result.blob,mimeType:result.mimeType,extension:result.extension,durationSec:result.durationSec,hasAudioTrack:result.hasAudioTrack,hasNarrationTrack:result.hasNarrationTrack,savedAt:Date.now()});
+        if(result.hasNarrationTrack) setSyncNotice("Voice is inside the downloaded file.");
         setPreviewMode("video");
       } else {
         setRenderedVideo(null);
@@ -923,7 +942,7 @@ function WorkbenchInner({
                 {narratingSceneIdx !== null ? "Stop voice" : "Play with voice"}
               </button>
 
-              {renderedVideo && (
+              {renderedVideo ? (
                 <a
                   className="cp-btn-ghost"
                   href={renderedVideo.url}
@@ -931,6 +950,10 @@ function WorkbenchInner({
                 >
                   Download video
                 </a>
+              ) : (
+                <button type="button" className="cp-btn-ghost" disabled={isGenerating} onClick={async()=>{const ok=await restoreDraftVideo(storyboard.title,storyboard.totalDurationSec);if(!ok){setSyncNotice("Rebuilding your video file for download. This is free and uses no credits.");await handleRerender();}}}>
+                  {isGenerating?"Preparing download...":"Download video"}
+                </button>
               )}
 
               <button
@@ -955,7 +978,7 @@ function WorkbenchInner({
             </div>
           )}
 
-          <p className="cp-wb-note"><strong>Before you download:</strong> the file includes pictures, captions and soft background sound. The spoken voice plays here in Clipply, but is not inside the downloaded file yet. Download captions too if you need the words.</p>
+          <p className="cp-wb-note"><strong>Before you download:</strong> {renderedVideo?.hasNarrationTrack?"the file includes pictures, captions, background sound and the spoken voice.":"the file includes pictures, captions and soft background sound. The spoken voice plays here in Clipply; it is inside the file only when the free Kokoro voice worker is connected. Download captions too if you need the words."}</p>
         </section>
       </div>
 
@@ -1028,7 +1051,7 @@ function WorkbenchInner({
             </div>
           </div>
           <ConvexQueryBoundary>
-            <DraftHistoryList onPickTopic={(picked) => {setTopic(picked);window.scrollTo({top:0,behavior:"smooth"});}} onOpenLocal={(draft)=>{setStoryboard(draft.storyboard);setSrtContent(buildSrt(draft.storyboard.scenes));setTopic(draft.topic);setLengthSeconds(draft.lengthSeconds);setSyncNotice("Draft opened. Play it with voice, download captions, or tap Make video again to rebuild the file.");window.scrollTo({top:0,behavior:"smooth"});}} />
+            <DraftHistoryList onPickTopic={(picked) => {setTopic(picked);window.scrollTo({top:0,behavior:"smooth"});}} onOpenLocal={(draft)=>{setStoryboard(draft.storyboard);setSrtContent(buildSrt(draft.storyboard.scenes));setTopic(draft.topic);setLengthSeconds(draft.lengthSeconds);setSyncNotice("Draft opened. Download the video, play it with voice, or download captions.");void restoreDraftVideo(draft.topic,draft.lengthSeconds);window.scrollTo({top:0,behavior:"smooth"});}} />
           </ConvexQueryBoundary>
         </section>
       )}

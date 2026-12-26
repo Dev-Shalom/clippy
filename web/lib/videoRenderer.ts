@@ -9,6 +9,7 @@ export interface RenderedVideoResult {
   extension: string;
   durationSec: number;
   hasAudioTrack: boolean;
+  hasNarrationTrack?: boolean;
 }
 
 export interface RenderOptions {
@@ -18,6 +19,7 @@ export interface RenderOptions {
   voiceSlug: string;
   captionStyle: string;
   includeAmbientBed?: boolean;
+  narrationAudioUrl?: string;
   onProgress?: (ratio: number, stageLabel: string) => void;
   signal?: AbortSignal;
 }
@@ -317,21 +319,31 @@ export async function renderStoryboardVideo(
     window.AudioContext ||
     (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
 
-  if (options.includeAmbientBed !== false && AudioCtx) {
+  let hasNarrationTrack = false;
+  let narrationSource: AudioBufferSourceNode | null = null;
+  if (AudioCtx && (options.includeAmbientBed !== false || options.narrationAudioUrl)) {
     try {
       audioCtx = new AudioCtx();
-      ambientHandle = createAmbientBed(audioCtx, {
-        voiceSlug,
-        gainLevel: 0.05,
-        connectToSpeakers: false,
-      });
-      if (ambientHandle.destinationNode) {
-        const audioTrack = ambientHandle.destinationNode.stream.getAudioTracks()[0];
-        if (audioTrack) {
-          canvasStream.addTrack(audioTrack);
-          hasAudioTrack = true;
-        }
+      await audioCtx.resume().catch(() => undefined);
+      const mixDest = audioCtx.createMediaStreamDestination();
+      if (options.narrationAudioUrl) {
+        try {
+          const buf = await (await fetch(options.narrationAudioUrl)).arrayBuffer();
+          const decoded = await audioCtx.decodeAudioData(buf);
+          const src = audioCtx.createBufferSource(); src.buffer = decoded;
+          const g = audioCtx.createGain(); g.gain.value = 1;
+          src.connect(g); g.connect(mixDest); narrationSource = src;
+          hasNarrationTrack = true;
+        } catch { hasNarrationTrack = false; }
       }
+      ambientHandle = options.includeAmbientBed === false ? null : createAmbientBed(audioCtx, {
+        voiceSlug,
+        gainLevel: options.narrationAudioUrl ? 0.025 : 0.05,
+        connectToSpeakers: false,
+        externalDestination: mixDest,
+      });
+      const audioTrack = mixDest.stream.getAudioTracks()[0];
+      if (audioTrack) { canvasStream.addTrack(audioTrack); hasAudioTrack = true; }
     } catch {
       // Proceed silently with video-only track if audio context is unavailable.
       audioCtx = null;
@@ -352,6 +364,7 @@ export async function renderStoryboardVideo(
   };
 
   const cleanup = () => {
+    try { narrationSource?.stop(); } catch {}
     ambientHandle?.stop();
     if (audioCtx && audioCtx.state !== "closed") {
       void audioCtx.close().catch(() => undefined);
@@ -401,11 +414,13 @@ export async function renderStoryboardVideo(
         extension: picked.extension,
         durationSec: Math.round(totalMs / 1000),
         hasAudioTrack,
+        hasNarrationTrack,
       });
     };
 
     const startTime = performance.now();
     recorder.start(250);
+    try { narrationSource?.start(); } catch { hasNarrationTrack = false; }
 
     const drawFrame = (now: number) => {
       if (settled) return;

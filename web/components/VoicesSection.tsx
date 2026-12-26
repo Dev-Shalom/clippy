@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import {
   getVoiceTuning,
   isSpeechSupported,
+  playServerVoicePreview,
   playVoiceFallbackTone,
+  stopServerVoicePreview,
   speakText,
   stopSpeaking,
 } from "@/lib/voiceEngine";
@@ -51,7 +53,7 @@ export function VoicesSection() {
 
   useEffect(() => {
     return () => {
-      stopSpeaking();
+      stopSpeaking(); stopServerVoicePreview();
     };
   }, []);
 
@@ -59,22 +61,23 @@ export function VoicesSection() {
     setSpeechNotice(null);
 
     if (playingId === voiceId) {
-      stopSpeaking();
+      stopSpeaking(); stopServerVoicePreview();
       setPlayingId(null);
       setProgress(0);
-      return;
-    }
-
-    if (!isSpeechSupported()) {
-      setSpeechNotice(playVoiceFallbackTone(voiceId) ? "Spoken preview is blocked here, so we played a short tone. Allow sound or try Chrome to hear the voice." : "Voice preview is not available in this browser. Try Chrome with sound allowed.");
       return;
     }
 
     const tuning = getVoiceTuning(voiceId);
     setPlayingId(voiceId);
     setProgress(0);
-
-    speakText({
+    void playServerVoicePreview(voiceId,()=>{setPlayingId(null);setProgress(0)}).then((played)=>{
+      if(played){setProgress(0.5);return;}
+      if (!isSpeechSupported()) {
+        setPlayingId(null);
+        setSpeechNotice(playVoiceFallbackTone(voiceId) ? "Spoken preview is blocked here, so we played a short tone. Allow sound or try Chrome to hear the voice." : "Voice preview is not available in this browser. Try Chrome with sound allowed.");
+        return;
+      }
+      speakText({
       text: tuning.sampleLine,
       voiceSlug: voiceId,
       onProgress: (ratio) => setProgress(ratio),
@@ -86,6 +89,7 @@ export function VoicesSection() {
         setPlayingId(null); setProgress(0);
         setSpeechNotice(playVoiceFallbackTone(voiceId) ? "Spoken preview was blocked, so we played a short tone instead. Allow sound or try Chrome." : "Voice preview could not play. Allow sound for this site, then try again.");
       },
+      });
     });
   }
 

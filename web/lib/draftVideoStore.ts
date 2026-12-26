@@ -1,0 +1,6 @@
+export interface StoredDraftVideo { blob: Blob; mimeType: string; extension: string; durationSec: number; hasAudioTrack: boolean; hasNarrationTrack?: boolean; savedAt: number; }
+const DB="clipply-draft-videos"; const STORE="videos";
+function openDb():Promise<IDBDatabase>{return new Promise((res,rej)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE)};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+export function draftVideoKey(topic:string,lengthSeconds:number){return `${topic.trim().toLowerCase()}::${lengthSeconds}`}
+export async function saveDraftVideo(key:string,v:StoredDraftVideo){try{const db=await openDb();await new Promise<void>((res,rej)=>{const tx=db.transaction(STORE,"readwrite");tx.objectStore(STORE).put(v,key);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)});db.close()}catch{}}
+export async function loadDraftVideo(key:string):Promise<StoredDraftVideo|null>{try{const db=await openDb();const v=await new Promise<StoredDraftVideo|undefined>((res,rej)=>{const rq=db.transaction(STORE,"readonly").objectStore(STORE).get(key);rq.onsuccess=()=>res(rq.result);rq.onerror=()=>rej(rq.error)});db.close();return v?.blob?v:null}catch{return null}}

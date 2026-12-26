@@ -319,7 +319,7 @@ export interface AmbientBedHandle {
  */
 export function createAmbientBed(
   audioCtx: AudioContext,
-  options?: { voiceSlug?: string; gainLevel?: number; connectToSpeakers?: boolean }
+  options?: { voiceSlug?: string; gainLevel?: number; connectToSpeakers?: boolean; externalDestination?: AudioNode }
 ): AmbientBedHandle {
   const tuning = getVoiceTuning(options?.voiceSlug ?? "calm");
   const root = tuning.ambientFreq;
@@ -371,6 +371,7 @@ export function createAmbientBed(
     master.connect(destinationNode);
   }
 
+  if (options?.externalDestination) master.connect(options.externalDestination);
   if (options?.connectToSpeakers) {
     master.connect(audioCtx.destination);
   }
@@ -408,4 +409,21 @@ export function createAmbientBed(
   };
 
   return { destinationNode, stop };
+}
+
+let previewAudio: HTMLAudioElement | null = null;
+export function stopServerVoicePreview(){ if(previewAudio){previewAudio.pause();previewAudio=null} }
+/** Real recorded sample from the free Kokoro worker when KOKORO_ENDPOINT is set. Returns false to fall back to browser speech. */
+export async function playServerVoicePreview(voiceSlug:string,onEnd?:()=>void):Promise<boolean>{
+  try{
+    const res=await fetch("/api/voice/preview",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({voiceSlug})});
+    if(!res.ok) return false;
+    const data=await res.json() as {audioUrl?:string};
+    if(!data.audioUrl) return false;
+    stopServerVoicePreview(); stopSpeaking();
+    previewAudio=new Audio(data.audioUrl);
+    previewAudio.onended=()=>{previewAudio=null;onEnd?.()};
+    previewAudio.onerror=()=>{previewAudio=null;onEnd?.()};
+    await previewAudio.play(); return true;
+  }catch{return false}
 }

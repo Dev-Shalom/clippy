@@ -113,6 +113,7 @@ export interface PipelineRunResult {
     vtt: string;
   };
   renderManifest: RenderManifest;
+  narration?: { audioUrl?: string; note: string; muxedIntoExport: boolean };
   emailPreview: ApprovalEmailPreview;
   providers: StageProviderInfo[];
   jobSteps: PipelineJobStep[];
