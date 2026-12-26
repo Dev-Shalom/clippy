@@ -508,7 +508,9 @@ export async function renderStoryboardVideo(
 
       onProgress?.(0.1 + overall * 0.88, `Rendering ${scene.label.toLowerCase()}`);
 
-      if (elapsed >= totalMs) {
+      // Hold the final frame briefly so the file length matches the
+      // chosen length (a 15s choice must not report 0:14).
+      if (now - startTime >= totalMs + 550) {
         onProgress?.(0.99, "Finalizing video");
         if (recorder.state !== "inactive") {
           recorder.stop();

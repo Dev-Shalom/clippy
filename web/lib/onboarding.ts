@@ -3,6 +3,7 @@ import {
   FREE_TRIAL_MAX_SECONDS,
   LAUNCH_STYLES,
   LAUNCH_VOICES,
+  PREMIUM_VOICE_SURCHARGE,
   computeCreditCost,
 } from "@/convex/config";
 
@@ -11,6 +12,7 @@ export {
   FREE_TRIAL_MAX_SECONDS,
   LAUNCH_STYLES,
   LAUNCH_VOICES,
+  PREMIUM_VOICE_SURCHARGE,
   computeCreditCost,
 };
 

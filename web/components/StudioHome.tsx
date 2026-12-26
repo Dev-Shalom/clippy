@@ -107,10 +107,12 @@ function StudioHomeView({
 
       <main className="cp-wrap cp-studio-main">
         {loading ? (
-          <div className="cp-skeleton-frame" aria-busy="true">
+          <div className="cp-studio-skeleton" aria-busy="true" role="status" aria-label="Loading your studio">
+            <p className="cp-studio-skeleton-note">Loading your studio…</p>
             <div className="cp-skeleton-line cp-skeleton-short" />
             <div className="cp-skeleton-line cp-skeleton-title" />
-            <div className="cp-skeleton-line cp-skeleton-body" />
+            <div className="cp-studio-skeleton-cards"><i/><i/><i/></div>
+            <div className="cp-studio-skeleton-panels"><i/><i/></div>
           </div>
         ) : !effectiveProfile ? (
           <div className="cp-status-card cp-studio-empty">
@@ -197,15 +199,13 @@ function StudioHomeView({
               </article>
 
               <article className="cp-studio-card">
-                <span className="cp-studio-label">Length and schedule</span>
+                <span className="cp-studio-label">Default length and schedule</span>
                 <div className="cp-studio-card-body">
                   <strong className="cp-tabular">
                     {formatLengthLabel(effectiveProfile.defaultLengthSeconds)} · {effectiveProfile.frequency}
                   </strong>
                   <span>
-                    {effectiveProfile.subTopics.length > 0
-                      ? `Focus: ${effectiveProfile.subTopics.slice(0, 3).join(", ")}`
-                      : effectiveProfile.contentGoal}
+                    {`Default only — pick any length below for each video. ${effectiveProfile.subTopics.length > 0 ? `Focus: ${effectiveProfile.subTopics.slice(0, 3).join(", ")}` : effectiveProfile.contentGoal}`}
                   </span>
                 </div>
               </article>

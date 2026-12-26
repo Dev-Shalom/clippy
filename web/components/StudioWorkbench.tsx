@@ -10,6 +10,7 @@ import {
   CAPTION_STYLES,
   LAUNCH_STYLES,
   LAUNCH_VOICES,
+  PREMIUM_VOICE_SURCHARGE,
   computeCreditCost,
   formatLengthLabel,
   getStyleBySlug,
@@ -657,7 +658,7 @@ function WorkbenchInner({
         {["Pick an idea","Choose look and voice","Make video","Download or approve"].map((label,i)=><li key={label} data-state={i+1<currentStep?"done":i+1===currentStep?"active":"idle"}><span>{i+1}</span>{label}</li>)}
       </ol>
       <p className="cp-wb-next-step">{isGenerating?"Please wait — we are making your video.":storyboard?"Next: play it, download it, or approve it.":"Next: pick an idea, check the credits, then tap Make my video."}</p>
-      {providerStatus.length>0&&<div className="cp-framer-status" aria-label="Generation status">{providerStatus.filter(p=>["script","voice","images","render"].includes(p.stage)).map(p=><span key={p.stage} data-on={p.configured?"true":"false"}><i/>{p.stage}: {p.configured?p.label.split("(")[0].trim():"free fallback"}</span>)}</div>}
+      {providerStatus.length>0&&<div className="cp-framer-status" aria-label="What is ready">{providerStatus.filter(p=>["script","voice","images","render"].includes(p.stage)).map(p=>{const plain:Record<string,[string,string]>={script:["Story: AI ready","Story: ready, free"],voice:["Voice: ready","Voice: plays in Clipply"],images:["Pictures: ready","Pictures: free library"],render:["Video file: 720×1280","Video file: ready"]};const t=plain[p.stage]??[p.stage,p.stage];return <span key={p.stage} data-on={p.configured?"true":"false"}><i/>{p.configured?t[0]:t[1]}</span>})}</div>}
       <div className="cp-wb-grid">
         {/* Left: Idea generator & draft controls */}
         <section className="cp-wb-panel">
@@ -702,8 +703,8 @@ function WorkbenchInner({
           </label>
 
           <div className="cp-framer-controls">
-            <div className="cp-framer-group"><span>Look</span><div className="cp-framer-styles">{LAUNCH_STYLES.map(st=><button key={st.slug} type="button" data-selected={styleSlug===st.slug} onClick={()=>setStyleSlug(st.slug)}><img src={st.previewImage} alt="" referrerPolicy="no-referrer"/><strong>{st.name}</strong><small>{st.creditMultiplier}x credits</small></button>)}</div></div>
-            <div className="cp-framer-group"><span>Voice</span><div className="cp-framer-pills">{LAUNCH_VOICES.map(v=><button key={v.slug} type="button" data-selected={voiceSlug===v.slug} onClick={()=>setVoiceSlug(v.slug)}>{v.name}{v.premium?" · extra":""}</button>)}</div></div>
+            <div className="cp-framer-group"><span>Look</span><div className="cp-framer-styles">{LAUNCH_STYLES.map(st=><button key={st.slug} type="button" aria-pressed={styleSlug===st.slug} data-selected={styleSlug===st.slug} onClick={()=>setStyleSlug(st.slug)}><img src={st.previewImage} alt="" referrerPolicy="no-referrer"/><strong>{st.name}</strong><small>{st.creditMultiplier}x credits</small></button>)}</div></div>
+            <div className="cp-framer-group"><span>Voice</span><div className="cp-framer-pills">{LAUNCH_VOICES.map(v=><button key={v.slug} type="button" data-selected={voiceSlug===v.slug} onClick={()=>setVoiceSlug(v.slug)}>{v.name}{v.premium?` · +${PREMIUM_VOICE_SURCHARGE} credits`:""}</button>)}</div></div>
             <div className="cp-framer-row">
               <div className="cp-framer-group"><span>Length</span><div className="cp-framer-pills">{ALLOWED_LENGTHS.map(len=><button key={len} type="button" data-selected={lengthSeconds===len} onClick={()=>setLengthSeconds(len)}>{formatLengthLabel(len)}</button>)}</div></div>
               <div className="cp-framer-group"><span>Captions</span><div className="cp-framer-pills">{CAPTION_STYLES.map(c=><button key={c.label} type="button" data-selected={captionStyle===c.label} onClick={()=>setCaptionStyle(c.label)}>{c.label}</button>)}</div></div>
@@ -833,6 +834,7 @@ function WorkbenchInner({
                 controls
                 playsInline
                 preload="metadata"
+                poster={storyboard?.scenes[0]?.imageSrc}
                 onLoadedMetadata={(e)=>{const v=e.currentTarget;if(!Number.isFinite(v.duration)||v.duration===0){const fix=()=>{v.removeEventListener("seeked",fix);v.currentTime=0};v.addEventListener("seeked",fix);try{v.currentTime=1e7}catch{}}}}
                 className="cp-wb-video"
               />
