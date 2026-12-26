@@ -5,7 +5,7 @@ import { useConvexAuth, useQuery } from "convex/react";
 import { makeFunctionReference } from "convex/server";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { ThemeToggle } from "@/app/theme-toggle";
 import { useConvexConfigured } from "@/components/ConvexClientProvider";
 import { ConvexQueryBoundary } from "@/components/ConvexQueryBoundary";
@@ -64,6 +64,9 @@ function StudioHomeView({
         })
       : null;
 
+  const [localBeta,setLocalBeta]=useState<number|null>(null);
+  useEffect(()=>{const read=()=>{try{const v=localStorage.getItem("clipply-beta-credits-v1");setLocalBeta(v===null?null:Number(v))}catch{}};read();window.addEventListener("clipply-credits-changed",read);return()=>window.removeEventListener("clipply-credits-changed",read)},[]);
+  const shownBalance=user?.creditBalance==null?null:Math.max(user.creditBalance,localBeta??0);
   const style = effectiveProfile ? getStyleBySlug(effectiveProfile.defaultStyleSlug) : null;
   const voice = effectiveProfile ? getVoiceBySlug(effectiveProfile.defaultVoiceSlug) : null;
 
@@ -140,8 +143,8 @@ function StudioHomeView({
                     ? "Free beta studio"
                     : user?.tier === "dev"
                       ? "Your studio"
-                      : user?.creditBalance !== null && user?.creditBalance !== undefined
-                        ? `${user.creditBalance} free beta credits`
+                      : shownBalance !== null && shownBalance !== undefined
+                        ? `${shownBalance} free beta credits`
                         : "Studio configured"}
                 </span>
                 <h1>{effectiveProfile.niche}</h1>

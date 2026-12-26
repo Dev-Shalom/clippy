@@ -240,3 +240,23 @@ export const saveProfile = mutationGeneric({
     return await ctx.db.insert("profiles", payload);
   },
 });
+
+
+export const claimBetaCredits = mutationGeneric({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("Sign in to claim beta credits.");
+    const user = (await ctx.db.get(userId)) as { suspended?: boolean; tier?: string } | null;
+    if (!user || user.suspended) throw new ConvexError("This account cannot claim credits.");
+    const rows = await ctx.db.query("creditLedger").withIndex("by_user", (q) => q.eq("userId", userId)).collect();
+    const balance = rows.reduce((sum, row) => sum + (typeof row.delta === "number" ? row.delta : 0), 0);
+    // Only top up when the beta grant is exhausted, so this cannot be farmed
+    // while a usable balance remains.
+    if (user.tier !== "dev" && balance < 2) {
+      await ctx.db.insert("creditLedger", { userId, delta: FREE_TRIAL_CREDITS, reason: "free_beta_topup", createdAt: Date.now() });
+      return { balance: Math.max(0, balance) + FREE_TRIAL_CREDITS };
+    }
+    return { balance: Math.max(0, balance) };
+  },
+});

@@ -71,6 +71,7 @@ const createFreeDraftRef = makeFunctionReference<
   { id: string; creditCost: number; status: string }
 >("videos:createFreeDraft");
 
+const claimBetaCreditsRef = makeFunctionReference<"mutation", Record<string, never>, { balance: number }>("users:claimBetaCredits");
 const approveDraftRef = makeFunctionReference<
   "mutation",
   { videoId: string },
@@ -122,18 +123,22 @@ function formatDateShort(ts: number): string {
 }
 
 interface LocalDraft { id:string; topic:string; lengthSeconds:number; status:string; creditCost:number; createdAt:number; storyboard:Storyboard; }
-const LOCAL_DRAFTS_KEY="clipply-local-drafts-v1"; const LOCAL_SETTINGS_KEY="clipply-studio-settings-v1";
+const LOCAL_DRAFTS_KEY="clipply-local-drafts-v1"; const LOCAL_SETTINGS_KEY="clipply-studio-settings-v1"; const LOCAL_BETA_CREDITS_KEY="clipply-beta-credits-v1";
+function loadLocalBetaBalance():number|null{try{const v=localStorage.getItem(LOCAL_BETA_CREDITS_KEY);if(v===null)return null;const n=Number(v);return Number.isFinite(n)?Math.max(0,Math.floor(n)):null}catch{return null}}
+function saveLocalBetaBalance(n:number){try{localStorage.setItem(LOCAL_BETA_CREDITS_KEY,String(Math.max(0,Math.floor(n))));window.dispatchEvent(new Event("clipply-credits-changed"))}catch{}}
 function loadLocalDrafts():LocalDraft[]{try{const raw=localStorage.getItem(LOCAL_DRAFTS_KEY);const rows=raw?JSON.parse(raw):[];return Array.isArray(rows)?rows:[]}catch{return[]}}
 function saveLocalDraft(draft:LocalDraft){try{const rows=[draft,...loadLocalDrafts().filter(r=>!(r.topic.toLowerCase()===draft.topic.toLowerCase()&&r.lengthSeconds===draft.lengthSeconds&&Math.floor(r.createdAt/60000)===Math.floor(draft.createdAt/60000)))].slice(0,12);localStorage.setItem(LOCAL_DRAFTS_KEY,JSON.stringify(rows))}catch{}}
 function DraftHistoryList({
   onPickTopic,
+  onOpenLocal,
 }: {
   onPickTopic: (topic: string) => void;
+  onOpenLocal?: (draft: LocalDraft) => void;
 }) {
   const serverVideos = useQuery(listMyVideosRef, {});
   const [localVideos,setLocalVideos]=useState<LocalDraft[]>([]);
   useEffect(()=>{setLocalVideos(loadLocalDrafts());const on=()=>setLocalVideos(loadLocalDrafts());window.addEventListener("clipply-drafts-changed",on);return()=>window.removeEventListener("clipply-drafts-changed",on)},[]);
-  const videos = serverVideos===undefined?undefined:[...localVideos.map(v=>({id:v.id,topic:v.topic,lengthSeconds:v.lengthSeconds,status:v.status,creditCost:v.creditCost,createdAt:v.createdAt,updatedAt:v.createdAt})),...serverVideos].filter((v,i,a)=>a.findIndex(x=>x.topic.toLowerCase()===v.topic.toLowerCase()&&x.lengthSeconds===v.lengthSeconds&&x.status===v.status&&Math.floor(x.createdAt/60000)===Math.floor(v.createdAt/60000))===i).slice(0,12);
+  const videos = serverVideos===undefined?undefined:[...localVideos.map(v=>({id:v.id,topic:v.topic,lengthSeconds:v.lengthSeconds,status:v.status,creditCost:v.creditCost,createdAt:v.createdAt,updatedAt:v.createdAt,local:v})),...serverVideos.map(v=>({...v,local:undefined as LocalDraft|undefined}))].filter((v,i,a)=>a.findIndex(x=>x.topic.toLowerCase()===v.topic.toLowerCase()&&x.lengthSeconds===v.lengthSeconds&&x.status===v.status&&(x.status==="approved"||Math.floor(x.createdAt/60000)===Math.floor(v.createdAt/60000)))===i).slice(0,12);
 
   if (videos === undefined) {
     return <p className="cp-wb-muted">Loading saved drafts...</p>;
@@ -162,13 +167,11 @@ function DraftHistoryList({
             <span className="cp-wb-status-tag" data-status={item.status}>
               {item.status}
             </span>
-            <button
-              type="button"
-              className="cp-wb-link-btn"
-              onClick={() => onPickTopic(item.topic)}
-            >
-              Use topic
-            </button>
+            {item.local && onOpenLocal ? (
+              <button type="button" className="cp-wb-link-btn" onClick={() => onOpenLocal(item.local!)}>Open draft</button>
+            ) : (
+              <button type="button" className="cp-wb-link-btn" onClick={() => onPickTopic(item.topic)}>Remake this</button>
+            )}
           </div>
         </article>
       ))}
@@ -187,6 +190,7 @@ interface WorkbenchInnerProps {
     lengthSeconds: number;
   }) => Promise<{ id: string }>;
   onApproveDraftMeta?: (videoId: string) => Promise<void>;
+  onClaimBetaCredits?: () => Promise<number>;
   onRecordJobSteps?: (
     videoId: string,
     steps: {
@@ -205,6 +209,7 @@ function WorkbenchInner({
   canSyncConvex,
   onSaveDraftMeta,
   onApproveDraftMeta,
+  onClaimBetaCredits,
   onRecordJobSteps,
 }: WorkbenchInnerProps) {
   const initialIdeas = useMemo(() => generateTopicIdeas(profile, 4), [profile]);
@@ -247,8 +252,23 @@ function WorkbenchInner({
   const ambientHandleRef = useRef<AmbientBedHandle | null>(null);
   const narratingRef = useRef(false);
 
-  const [localCreditBalance,setLocalCreditBalance]=useState<number|null>(creditBalance??9);
-  useEffect(()=>{setLocalCreditBalance(creditBalance??9)},[creditBalance]);
+  const [storedBetaBalance,setStoredBetaBalance]=useState<number|null>(null);
+  const [claimingCredits,setClaimingCredits]=useState(false);
+  useEffect(()=>{setStoredBetaBalance(loadLocalBetaBalance())},[]);
+  // Beta fallback: if the server ledger is empty/exhausted (or Convex is not
+  // deployed yet), a device-local beta wallet keeps testers unblocked.
+  const localCreditBalance = creditBalance===null ? null : Math.max(creditBalance??9, storedBetaBalance??0);
+  async function handleClaimBetaCredits(){
+    if(claimingCredits||localCreditBalance===null)return;
+    setClaimingCredits(true);
+    try{
+      if(onClaimBetaCredits){const bal=await onClaimBetaCredits();saveLocalBetaBalance(bal);setStoredBetaBalance(bal);setSyncNotice("9 free beta credits added to your account.");return;}
+      throw new Error("local");
+    }catch{
+      const next=(localCreditBalance??0)+9;saveLocalBetaBalance(next);setStoredBetaBalance(next);
+      setSyncNotice("9 free beta test credits added on this device. You can make videos now.");
+    }finally{setClaimingCredits(false)}
+  }
   useEffect(()=>{
     try{const s=JSON.parse(localStorage.getItem(LOCAL_SETTINGS_KEY)||"null");if(s){if(s.topic)setTopic(s.topic);if(s.styleSlug)setStyleSlug(s.styleSlug);if(s.voiceSlug)setVoiceSlug(s.voiceSlug);if(s.lengthSeconds)setLengthSeconds(s.lengthSeconds);if(s.captionStyle)setCaptionStyle(s.captionStyle)}}catch{}
     const latest=loadLocalDrafts()[0]; if(latest?.storyboard){setStoryboard(latest.storyboard);setSrtContent(buildSrt(latest.storyboard.scenes));setSyncNotice("Your last draft was restored on this device. Download it again or make a new one.");}
@@ -445,7 +465,7 @@ function WorkbenchInner({
 
       saveLocalDraft({id:`local-${Date.now()}`,topic:activeBoard.title,lengthSeconds:activeBoard.totalDurationSec,status:"ready",creditCost:estimate.totalCredits,createdAt:Date.now(),storyboard:activeBoard});
       window.dispatchEvent(new Event("clipply-drafts-changed"));
-      if(saveRecord) setLocalCreditBalance(prev=>prev===null?null:Math.max(0,prev-estimate.totalCredits));
+      if(saveRecord&&localCreditBalance!==null){const next=Math.max(0,localCreditBalance-estimate.totalCredits);saveLocalBetaBalance(next);setStoredBetaBalance(next);}
       setPipelineIndex(3);
       if (isVideoRenderSupported()) {
         const result = await renderStoryboardVideo({
@@ -609,7 +629,7 @@ function WorkbenchInner({
       ? storyboard.scenes[narratingSceneIdx]
       : storyboard?.scenes[0] ?? null;
 
-  const currentStep = isGenerating ? 3 : storyboard ? 4 : topic.trim() ? 2 : 1;
+  const currentStep = isGenerating ? 3 : storyboard ? 4 : 1;
   return (
     <div className="cp-wb">
       <ol className="cp-wb-steps" aria-label="Make a video steps">
@@ -743,7 +763,10 @@ function WorkbenchInner({
           <div className="cp-wb-cost-bar">
             <div>
               <strong>{localCreditBalance===null?"Credits: unlimited for your account":`You have ${localCreditBalance} free beta credits`}</strong>
-              <span className="cp-tabular">This video uses {estimate.totalCredits} {estimate.totalCredits===1?"credit":"credits"}{localCreditBalance!==null&&estimate.totalCredits>localCreditBalance?" — choose a shorter video or simpler style":""}</span>
+              <span className="cp-tabular">This video uses {estimate.totalCredits} {estimate.totalCredits===1?"credit":"credits"}{localCreditBalance!==null&&estimate.totalCredits>localCreditBalance?(lengthSeconds<=15?" — add free beta credits below to continue":" — add free beta credits, or choose a shorter video or simpler style"):""}</span>
+              {localCreditBalance!==null&&estimate.totalCredits>localCreditBalance&&(
+                <button type="button" className="cp-wb-link-btn" onClick={handleClaimBetaCredits} disabled={claimingCredits}>{claimingCredits?"Adding credits...":"Add 9 free beta credits"}</button>
+              )}
             </div>
             <button
               type="button"
@@ -1005,7 +1028,7 @@ function WorkbenchInner({
             </div>
           </div>
           <ConvexQueryBoundary>
-            <DraftHistoryList onPickTopic={(picked) => setTopic(picked)} />
+            <DraftHistoryList onPickTopic={(picked) => {setTopic(picked);window.scrollTo({top:0,behavior:"smooth"});}} onOpenLocal={(draft)=>{setStoryboard(draft.storyboard);setSrtContent(buildSrt(draft.storyboard.scenes));setTopic(draft.topic);setLengthSeconds(draft.lengthSeconds);setSyncNotice("Draft opened. Play it with voice, download captions, or tap Make video again to rebuild the file.");window.scrollTo({top:0,behavior:"smooth"});}} />
           </ConvexQueryBoundary>
         </section>
       )}
@@ -1017,6 +1040,7 @@ function LiveStudioWorkbench({ profile, creditBalance }: { profile: StudioProfil
   const createFreeDraft = useMutation(createFreeDraftRef);
   const approveDraft = useMutation(approveDraftRef);
   const recordPipelineRun = useMutation(recordPipelineRunRef);
+  const claimBetaCredits = useMutation(claimBetaCreditsRef);
 
   return (
     <WorkbenchInner
@@ -1027,6 +1051,7 @@ function LiveStudioWorkbench({ profile, creditBalance }: { profile: StudioProfil
         const res = await createFreeDraft(args);
         return { id: res.id };
       }}
+      onClaimBetaCredits={async () => { const res = await claimBetaCredits({}); return res.balance; }}
       onApproveDraftMeta={async (videoId) => {
         await approveDraft({ videoId });
       }}
